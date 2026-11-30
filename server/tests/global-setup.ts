@@ -1,7 +1,8 @@
 import pg from "pg";
 import { setupDatabase } from "../src/setup-database.js";
 
-// runs once before all tests: builds the test database and empties the ticket tables
+// runs once before all tests: builds the test database, empties the ticket tables
+// and removes any accounts created by earlier test runs
 export default async function () {
   const url = process.env.DATABASE_URL!;
   try {
@@ -17,6 +18,8 @@ export default async function () {
   await client.connect();
   try {
     await client.query("truncate ticket_comments, tickets restart identity");
+    // remove accounts made by earlier test runs, keeping the two demo users
+    await client.query("delete from users where email not like '%@techsupport.local'");
   } finally {
     await client.end();
   }
