@@ -94,3 +94,33 @@ export function validateStatusChange(body: unknown): Validation<{ status: Status
   }
   return { ok: true, value: { status: input.status } };
 }
+
+export interface NewAccount {
+  name: string;
+  email: string;
+  password: string;
+}
+
+// a simple shape check: something@something.something, no spaces
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function validateSignup(body: unknown): Validation<NewAccount> {
+  const input = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const errors: Record<string, string> = {};
+
+  const name = cleanText(input.name);
+  if (!name) errors.name = "Add your name";
+  else if (name.length > 100) errors.name = "Keep your name under 100 characters";
+
+  const email = cleanText(input.email).toLowerCase();
+  if (!email) errors.email = "Add your work email";
+  else if (!EMAIL_PATTERN.test(email) || email.length > 254) errors.email = "That doesn't look like an email";
+
+  // passwords are not trimmed: spaces can be part of a passphrase
+  const password = typeof input.password === "string" ? input.password : "";
+  if (password.length < 8) errors.password = "Use at least 8 characters";
+  else if (password.length > 200) errors.password = "Keep it under 200 characters";
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, value: { name, email, password } };
+}

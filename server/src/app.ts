@@ -1,6 +1,7 @@
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { databaseIsUp } from "./db.js";
+import { authRouter } from "./routes/auth.js";
 import { ticketsRouter } from "./routes/tickets.js";
 
 /**
@@ -18,6 +19,7 @@ export function createApp() {
     res.json({ status: "ok", database: (await databaseIsUp()) ? "up" : "down" });
   });
 
+  app.use("/api/auth", authRouter);
   app.use("/api/tickets", ticketsRouter);
 
   app.use((_req, res) => {
