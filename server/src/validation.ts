@@ -124,3 +124,17 @@ export function validateSignup(body: unknown): Validation<NewAccount> {
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, value: { name, email, password } };
 }
+
+export function validateLogin(body: unknown): Validation<{ email: string; password: string }> {
+  const input = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const errors: Record<string, string> = {};
+
+  const email = cleanText(input.email).toLowerCase();
+  if (!email) errors.email = "Add your email";
+
+  const password = typeof input.password === "string" ? input.password : "";
+  if (!password) errors.password = "Add your password";
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, value: { email, password } };
+}
