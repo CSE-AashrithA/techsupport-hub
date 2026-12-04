@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { type Request, Router } from "express";
 import { pool } from "../db.js";
 import {
   parseId,
@@ -17,8 +17,9 @@ const TICKET_FIELDS = `
   r.name as "requesterName", a.name as "assigneeName"
 `;
 
-// TEMPORARY until login exists: every ticket is reported by the demo employee
-async function demoEmployeeId() {
+// the logged-in user, or (TEMPORARY, until the login page exists) the demo employee
+async function currentUserId(req: Request) {
+  if (req.user) return req.user.id;
   const { rows } = await pool.query<{ id: number }>(
     "select id from users where lower(email) = 'employee@techsupport.local'",
   );
@@ -91,7 +92,7 @@ ticketsRouter.post("/", async (req, res) => {
   }
 
   const { title, description, category, priority } = result.value;
-  const requesterId = await demoEmployeeId();
+  const requesterId = await currentUserId(req);
 
   const { rows } = await pool.query(
     `with created as (
@@ -123,8 +124,7 @@ ticketsRouter.post("/:id/comments", async (req, res) => {
     return;
   }
 
-  // TEMPORARY until login exists: updates are posted as the demo employee
-  const authorId = await demoEmployeeId();
+  const authorId = await currentUserId(req);
 
   // in one statement: add the comment (only if the ticket exists) and bump the ticket's
   // updated_at, so "last update" on the ticket stays accurate
