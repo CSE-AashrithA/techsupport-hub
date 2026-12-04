@@ -1,5 +1,6 @@
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
+import { readUser } from "./auth/middleware.js";
 import { databaseIsUp } from "./db.js";
 import { authRouter } from "./routes/auth.js";
 import { ticketsRouter } from "./routes/tickets.js";
@@ -13,6 +14,8 @@ export function createApp() {
 
   app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173" }));
   app.use(express.json());
+  // figure out who is asking (if anyone) before any route runs
+  app.use(readUser);
 
   // Lets hosting platforms (and us) check that the API is up.
   app.get("/api/health", async (_req, res) => {
