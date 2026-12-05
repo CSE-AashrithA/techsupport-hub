@@ -7,7 +7,9 @@ import "@fontsource-variable/oswald";
 import App from "./App";
 import { AuthProvider } from "./auth";
 import HomePage from "./pages/HomePage";
+import LoginPage from "./pages/LoginPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import SignupPage from "./pages/SignupPage";
 import TicketDetailPage from "./pages/TicketDetailPage";
 import "./index.css";
 
@@ -19,6 +21,8 @@ createRoot(document.getElementById("root")!).render(
           <Route element={<App />}>
             <Route index element={<HomePage />} />
             <Route path="tickets/:id" element={<TicketDetailPage />} />
+            <Route path="login" element={<LoginPage />} />
+            <Route path="signup" element={<SignupPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
