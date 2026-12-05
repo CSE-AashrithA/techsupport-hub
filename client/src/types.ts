@@ -8,6 +8,13 @@ export type Category = (typeof CATEGORIES)[number];
 export type Priority = (typeof PRIORITIES)[number];
 export type Status = (typeof STATUSES)[number];
 
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  role: "employee" | "admin";
+}
+
 export interface Ticket {
   id: number;
   title: string;

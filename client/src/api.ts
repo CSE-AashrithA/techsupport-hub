@@ -1,3 +1,4 @@
+import { clearSession, loadSession, type Session } from "./session";
 import type {
   Comment,
   NewTicket,
@@ -5,6 +6,7 @@ import type {
   Status,
   Ticket,
   TicketWithComments,
+  User,
 } from "./types";
 
 // empty while developing (vite forwards /api to the server). set VITE_API_URL when deployed.
@@ -21,11 +23,17 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  // send the login token (if we have one) so the api knows who's asking
+  const session = loadSession();
   let res: Response;
   try {
     res = await fetch(`${BASE_URL}/api${path}`, {
       ...options,
-      headers: { "Content-Type": "application/json", ...options.headers },
+      headers: {
+        "Content-Type": "application/json",
+        ...(session ? { Authorization: `Bearer ${session.token}` } : {}),
+        ...options.headers,
+      },
     });
   } catch {
     throw new ApiError("Can't reach the IT desk right now. Is the server running?", 0);
@@ -33,6 +41,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   if (!res.ok) {
     const data = await res.json().catch(() => null);
+    // our token was rejected (expired or invalid): forget it so the app shows "log in" again
+    if (res.status === 401 && session) clearSession();
     // a 5xx with no json usually means the dev proxy couldn't reach the api at all
     if (!data && res.status >= 500) {
       throw new ApiError("Can't reach the IT desk right now. Is the server running?", res.status);
@@ -43,6 +53,20 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  login(email: string, password: string) {
+    return request<Session>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+  },
+
+  signup(name: string, email: string, password: string) {
+    return request<User>("/auth/signup", {
+      method: "POST",
+      body: JSON.stringify({ name, email, password }),
+    });
+  },
+
   listTickets(filters: { status?: Status; priority?: Priority } = {}) {
     const params = new URLSearchParams();
     if (filters.status) params.set("status", filters.status);
