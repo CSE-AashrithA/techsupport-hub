@@ -1,4 +1,5 @@
 import { type Request, Router } from "express";
+import { requireAdmin, requireLogin } from "../auth/middleware.js";
 import { pool } from "../db.js";
 import {
   parseId,
@@ -10,6 +11,9 @@ import {
 
 export const ticketsRouter = Router();
 
+// every ticket route needs someone logged in
+ticketsRouter.use(requireLogin);
+
 // what the client gets back for a ticket, renamed to camelCase
 const TICKET_FIELDS = `
   t.id, t.title, t.description, t.category, t.priority, t.status,
@@ -17,14 +21,10 @@ const TICKET_FIELDS = `
   r.name as "requesterName", a.name as "assigneeName"
 `;
 
-// the logged-in user, or (TEMPORARY, until the login page exists) the demo employee
-async function currentUserId(req: Request) {
-  if (req.user) return req.user.id;
-  const { rows } = await pool.query<{ id: number }>(
-    "select id from users where lower(email) = 'employee@techsupport.local'",
-  );
-  if (!rows[0]) throw new Error("demo employee is missing. run: npm run db:setup -w server");
-  return rows[0].id;
+// employees only get their own tickets, admins get everyone's.
+// returns the user id to filter by, or null for "no filter" (used as `$n::bigint is null or ...`)
+function onlyTicketsOf(req: Request): number | null {
+  return req.user!.role === "admin" ? null : req.user!.id;
 }
 
 // GET /api/tickets?status=open&priority=urgent  (both filters are optional)
@@ -42,14 +42,16 @@ ticketsRouter.get("/", async (req, res) => {
      left join users a on a.id = t.assignee_id
      where ($1::text is null or t.status = $1)
        and ($2::text is null or t.priority = $2)
+       and ($3::bigint is null or t.requester_id = $3)
      order by t.created_at desc, t.id desc`,
-    [filters.value.status, filters.value.priority],
+    [filters.value.status, filters.value.priority, onlyTicketsOf(req)],
   );
 
   res.json(rows);
 });
 
 // GET /api/tickets/:id  (the ticket plus its comments, oldest comment first)
+// someone else's ticket gives a 404, not a 403, so employees can't tell which ids exist
 ticketsRouter.get("/:id", async (req, res) => {
   const id = parseId(req.params.id);
   if (id === null) {
@@ -62,8 +64,9 @@ ticketsRouter.get("/:id", async (req, res) => {
      from tickets t
      join users r on r.id = t.requester_id
      left join users a on a.id = t.assignee_id
-     where t.id = $1`,
-    [id],
+     where t.id = $1
+       and ($2::bigint is null or t.requester_id = $2)`,
+    [id, onlyTicketsOf(req)],
   );
   if (ticket.rows.length === 0) {
     res.status(404).json({ error: "Ticket not found" });
@@ -92,7 +95,6 @@ ticketsRouter.post("/", async (req, res) => {
   }
 
   const { title, description, category, priority } = result.value;
-  const requesterId = await currentUserId(req);
 
   const { rows } = await pool.query(
     `with created as (
@@ -104,7 +106,7 @@ ticketsRouter.post("/", async (req, res) => {
      from created t
      join users r on r.id = t.requester_id
      left join users a on a.id = t.assignee_id`,
-    [title, description, category, priority, requesterId],
+    [title, description, category, priority, req.user!.id],
   );
 
   res.status(201).json(rows[0]);
@@ -124,15 +126,16 @@ ticketsRouter.post("/:id/comments", async (req, res) => {
     return;
   }
 
-  const authorId = await currentUserId(req);
-
-  // in one statement: add the comment (only if the ticket exists) and bump the ticket's
-  // updated_at, so "last update" on the ticket stays accurate
+  // in one statement: add the comment (only if the ticket exists and this person may see it)
+  // and bump the ticket's updated_at, so "last update" on the ticket stays accurate
   const { rows } = await pool.query(
     `with created as (
        insert into ticket_comments (ticket_id, author_id, body)
        select $1, $2, $3
-       where exists (select 1 from tickets where id = $1)
+       where exists (
+         select 1 from tickets
+         where id = $1 and ($4::bigint is null or requester_id = $4)
+       )
        returning *
      ),
      touched as (
@@ -143,7 +146,7 @@ ticketsRouter.post("/:id/comments", async (req, res) => {
             u.name as "authorName", u.role as "authorRole"
      from created c
      join users u on u.id = c.author_id`,
-    [ticketId, authorId, result.value.body],
+    [ticketId, req.user!.id, result.value.body, onlyTicketsOf(req)],
   );
 
   if (rows.length === 0) {
@@ -153,8 +156,8 @@ ticketsRouter.post("/:id/comments", async (req, res) => {
   res.status(201).json(rows[0]);
 });
 
-// PATCH /api/tickets/:id  { status }
-ticketsRouter.patch("/:id", async (req, res) => {
+// PATCH /api/tickets/:id  { status }  (IT admins only)
+ticketsRouter.patch("/:id", requireAdmin, async (req, res) => {
   const id = parseId(req.params.id);
   if (id === null) {
     res.status(400).json({ error: "Ticket id must be a positive number" });

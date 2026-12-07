@@ -27,3 +27,21 @@ export async function readUser(req: Request, res: Response, next: NextFunction) 
   req.user = user;
   next();
 }
+
+// for routes where guests aren't allowed
+export function requireLogin(req: Request, res: Response, next: NextFunction) {
+  if (!req.user) {
+    res.status(401).json({ error: "Log in first." });
+    return;
+  }
+  next();
+}
+
+// for things only IT admins can do (changing a ticket's status, for now)
+export function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  if (req.user?.role !== "admin") {
+    res.status(403).json({ error: "Only IT admins can do that." });
+    return;
+  }
+  next();
+}

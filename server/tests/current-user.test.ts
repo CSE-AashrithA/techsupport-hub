@@ -51,10 +51,10 @@ describe("knowing who's asking", () => {
     expect(res.body.authorName).toBe("Jordan Lee");
   });
 
-  it("still works without logging in for now (falls back to the demo employee)", async () => {
+  it("no longer falls back to the demo employee when nobody is logged in", async () => {
     const res = await request(app).post("/api/tickets").send(ticket);
 
-    expect(res.body.requesterName).toBe("Demo Employee");
+    expect(res.status).toBe(401);
   });
 
   it("turns away a fake or expired token instead of guessing", async () => {
