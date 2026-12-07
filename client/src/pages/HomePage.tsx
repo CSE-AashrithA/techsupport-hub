@@ -1,10 +1,13 @@
 import { useRef, useState } from "react";
+import { useAuth } from "../auth";
 import DeskPulse from "../components/DeskPulse";
 import ReportIssueDialog from "../components/ReportIssueDialog";
 import TicketQueue from "../components/TicketQueue";
 import type { Ticket } from "../types";
 
 export default function HomePage() {
+  const { user } = useAuth();
+  const isIt = user?.role === "admin";
   const [reportOpen, setReportOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [newTicketId, setNewTicketId] = useState<number | null>(null);
@@ -27,7 +30,7 @@ export default function HomePage() {
             </span>
 
             <h1 className="mt-6 motion-safe:animate-rise [animation-delay:90ms] font-display text-6xl leading-[0.9] font-bold tracking-tight uppercase sm:text-8xl">
-              Your
+              {isIt ? "All" : "Your"}
               <br />
               tickets<span className="text-signal">.</span>
             </h1>

@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Link, useParams } from "react-router";
 import { api, ApiError } from "../api";
+import { useAuth } from "../auth";
 import { fullDate, PriorityLabel, StatusPill, timeAgo } from "../components/TicketBadges";
 import { label, type Comment, type Status, type Ticket, type TicketWithComments } from "../types";
 
@@ -19,6 +20,8 @@ type State =
 
 export default function TicketDetailPage() {
   const { id } = useParams();
+  const { user } = useAuth();
+  const isIt = user?.role === "admin";
   const [state, setState] = useState<State>({ kind: "loading" });
 
   const load = useCallback(() => {
@@ -73,7 +76,7 @@ export default function TicketDetailPage() {
         to="/"
         className="eyebrow inline-flex items-center gap-2 text-mist transition hover:text-signal"
       >
-        <span aria-hidden="true">←</span> All tickets
+        <span aria-hidden="true">←</span> {isIt ? "All tickets" : "Your tickets"}
       </Link>
 
       {state.kind === "loading" && (
@@ -90,7 +93,7 @@ export default function TicketDetailPage() {
             Ticket not found<span className="text-signal">.</span>
           </h1>
           <p className="mt-5 max-w-md text-lg text-mist">
-            There's no ticket #{id}. It may have been removed, or the link has a typo.
+            There's no ticket #{id} that you can see. It may belong to someone else, or the link has a typo.
           </p>
         </div>
       )}
@@ -112,6 +115,7 @@ export default function TicketDetailPage() {
       {state.kind === "ready" && (
         <TicketView
           ticket={state.ticket}
+          canChangeStatus={isIt}
           onCommentAdded={handleCommentAdded}
           onTicketChanged={handleTicketChanged}
         />
@@ -122,10 +126,12 @@ export default function TicketDetailPage() {
 
 function TicketView({
   ticket,
+  canChangeStatus,
   onCommentAdded,
   onTicketChanged,
 }: {
   ticket: TicketWithComments;
+  canChangeStatus: boolean;
   onCommentAdded: (comment: Comment) => void;
   onTicketChanged: (ticket: Ticket) => void;
 }) {
@@ -147,7 +153,7 @@ function TicketView({
         </div>
 
         <StatusTrack status={ticket.status} />
-        <StatusActions ticket={ticket} onChanged={onTicketChanged} />
+        {canChangeStatus && <StatusActions ticket={ticket} onChanged={onTicketChanged} />}
       </header>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_320px]">
@@ -375,7 +381,7 @@ function ReplyBox({
 }
 
 // what you can do next from each status. the first action is the main one.
-// (later, once login exists, only the IT team will see these)
+// only the IT team sees these (the api also refuses status changes from employees)
 const NEXT_STEPS: Record<Status, { to: Status; text: string }[]> = {
   open: [
     { to: "in_progress", text: "Start working on it" },

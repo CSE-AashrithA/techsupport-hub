@@ -9,6 +9,7 @@ import { AuthProvider } from "./auth";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import RequireLogin from "./components/RequireLogin";
 import SignupPage from "./pages/SignupPage";
 import TicketDetailPage from "./pages/TicketDetailPage";
 import "./index.css";
@@ -19,8 +20,11 @@ createRoot(document.getElementById("root")!).render(
       <AuthProvider>
         <Routes>
           <Route element={<App />}>
-            <Route index element={<HomePage />} />
-            <Route path="tickets/:id" element={<TicketDetailPage />} />
+            {/* everything with tickets in it needs a login */}
+            <Route element={<RequireLogin />}>
+              <Route index element={<HomePage />} />
+              <Route path="tickets/:id" element={<TicketDetailPage />} />
+            </Route>
             <Route path="login" element={<LoginPage />} />
             <Route path="signup" element={<SignupPage />} />
             <Route path="*" element={<NotFoundPage />} />
