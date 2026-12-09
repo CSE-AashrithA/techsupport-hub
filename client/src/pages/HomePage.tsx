@@ -1,24 +1,22 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth";
 import DeskPulse from "../components/DeskPulse";
-import ReportIssueDialog from "../components/ReportIssueDialog";
+import { useReportBar } from "../components/ReportBar";
 import TicketQueue from "../components/TicketQueue";
-import type { Ticket } from "../types";
 
 export default function HomePage() {
   const { user } = useAuth();
   const isIt = user?.role === "admin";
-  const [reportOpen, setReportOpen] = useState(false);
+  const { lastCreated, focus } = useReportBar();
   const [refreshKey, setRefreshKey] = useState(0);
-  const [newTicketId, setNewTicketId] = useState<number | null>(null);
   const queueRef = useRef<HTMLDivElement>(null);
 
-  function handleCreated(ticket: Ticket) {
-    setReportOpen(false);
-    setNewTicketId(ticket.id);
+  // a ticket was just sent from the report bar: reload the queue and scroll to it
+  useEffect(() => {
+    if (!lastCreated) return;
     setRefreshKey((key) => key + 1);
     queueRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+  }, [lastCreated]);
 
   return (
     <>
@@ -42,10 +40,10 @@ export default function HomePage() {
 
             <button
               type="button"
-              onClick={() => setReportOpen(true)}
+              onClick={focus}
               className="mt-8 inline-flex items-center gap-2 rounded-full bg-signal-strong px-6 py-3 font-semibold text-white shadow-[0_0_30px_-6px] shadow-signal transition hover:bg-signal motion-safe:animate-rise [animation-delay:220ms]"
             >
-              Report an issue <span aria-hidden="true">→</span>
+              Report an issue <span aria-hidden="true">↓</span>
             </button>
           </div>
 
@@ -58,15 +56,9 @@ export default function HomePage() {
           ref={queueRef}
           className="mt-14 scroll-mt-6 motion-safe:animate-rise [animation-delay:300ms]"
         >
-          <TicketQueue refreshKey={refreshKey} highlightId={newTicketId} />
+          <TicketQueue refreshKey={refreshKey} highlightId={lastCreated?.id ?? null} />
         </div>
       </main>
-
-      <ReportIssueDialog
-        open={reportOpen}
-        onClose={() => setReportOpen(false)}
-        onCreated={handleCreated}
-      />
     </>
   );
 }

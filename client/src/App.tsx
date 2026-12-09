@@ -1,10 +1,11 @@
 import { Link, Outlet } from "react-router";
 import { useAuth } from "./auth";
 import ApiStatus from "./components/ApiStatus";
+import { ReportBarProvider } from "./components/ReportBar";
 import Sidebar from "./components/Sidebar";
 
 // the frame around every page.
-// logged in: the icon rail on the left, a thin status strip, then the page.
+// logged in: the icon rail on the left, a thin status strip, the page, and the report bar.
 // logged out (login / sign up): a simple header on top.
 export default function App() {
   const { user } = useAuth();
@@ -40,17 +41,21 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen md:flex">
-      <Sidebar />
-      <div className="min-w-0 flex-1">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 pt-6">
-          <span className="eyebrow text-mist">
-            TechSupport Hub · {user.role === "admin" ? "IT desk" : "Help desk"}
-          </span>
-          <ApiStatus />
+    <ReportBarProvider>
+      <div className="min-h-screen md:flex">
+        <Sidebar />
+        <div className="min-w-0 flex-1">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 pt-6">
+            <span className="eyebrow text-mist">
+              TechSupport Hub · {user.role === "admin" ? "IT desk" : "Help desk"}
+            </span>
+            <ApiStatus />
+          </div>
+          <Outlet />
+          {/* room at the bottom so the floating report bar never covers the end of a page */}
+          <div aria-hidden="true" className="h-56" />
         </div>
-        <Outlet />
       </div>
-    </div>
+    </ReportBarProvider>
   );
 }

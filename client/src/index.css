@@ -44,6 +44,30 @@
   /* a quick orange glow that fades out, for a ticket that was just created */
   --animate-flash: flash 2.4s ease-out both;
 
+  /* a ring that ripples out of the send button when a report goes through */
+  --animate-ripple: ripple 0.9s ease-out 2;
+
+  @keyframes ripple {
+    from {
+      box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-signal) 70%, transparent);
+    }
+    to {
+      box-shadow: 0 0 0 18px transparent;
+    }
+  }
+
+  /* one soft pulse around the report bar when something fills it */
+  --animate-nudge: nudge 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes nudge {
+    from {
+      box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-signal) 80%, transparent);
+    }
+    to {
+      box-shadow: 0 0 0 22px transparent;
+    }
+  }
+
   @keyframes flash {
     from {
       background-color: color-mix(in oklab, var(--color-signal) 22%, transparent);
@@ -148,4 +172,21 @@ body::after {
 /* small uppercase label with wide spacing, e.g. "IT SUPPORT · LIVE" */
 @utility eyebrow {
   @apply font-label text-xs font-medium tracking-[0.25em] uppercase;
+}
+
+/* text with a light sweeping across it, for "Sending to IT…" (plain text if animations are off) */
+@utility shine-text {
+  @media (prefers-reduced-motion: no-preference) {
+    background: linear-gradient(90deg, var(--color-mist) 20%, var(--color-cream) 50%, var(--color-mist) 80%) 0 0 / 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shine 1.6s linear infinite;
+  }
+}
+
+@keyframes shine {
+  to {
+    background-position: -200% 0;
+  }
 }
