@@ -8,7 +8,7 @@ try {
   console.log("database is ready");
 } catch (err) {
   if ((err as { code?: string }).code === "ECONNREFUSED") {
-    console.error("couldn't reach PostgreSQL. is Postgres.app open and running?");
+    console.error("couldn't reach PostgreSQL. start it with: brew services start postgresql@16");
   } else {
     console.error(err);
   }

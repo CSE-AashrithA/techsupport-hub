@@ -36,18 +36,21 @@ A full-stack internal help desk. Employees report IT issues, and the IT support 
 ## Roadmap
 
 - [x] **1. Tickets:** create, list, filter and view tickets; status updates and comments
-- [ ] **2. Accounts:** sign up and log in with JWT; users see their own tickets
+- [x] **2. Accounts:** sign up and log in with JWT; users see their own tickets
 - [ ] **3. Admin dashboard:** roles, assigning technicians, managing all tickets and users
 - [ ] **4. Asset management:** devices, owners, condition and assignment history
 
 ## What works so far
 
+- **Accounts:** sign up and log in, with passwords hashed using scrypt and a JWT that keeps you logged in after a refresh
+- **Private tickets:** employees only see and reply to their own tickets, while IT admins see everyone's
+- **Roles:** only IT admins can change a ticket's status, and the API enforces it (not just the buttons)
 - **Report an issue** from a form with category and urgency chips and clear error messages
 - **Live ticket queue** on the home page, newest first, with priority and status at a glance
 - **Ticket pages** with the full description, a status track (reported → in progress → resolved) and buttons to move the ticket along
 - **Updates thread** on each ticket that saves and appears instantly
 - **API health pill** in the header showing whether the IT desk (the API and database) is online
-- **28 API tests** run against their own separate test database
+- **59 API tests** run against their own separate test database
 
 ## Project structure
 
@@ -55,10 +58,10 @@ A full-stack internal help desk. Employees report IT issues, and the IT support 
 client/        React front end (Vite, TypeScript, Tailwind)
   src/
     components/  reusable pieces like the ticket queue, badges and report form
-    pages/       one file per page (home, ticket details, not found)
+    pages/       one file per page (home, ticket details, login, sign up, not found)
 server/        Express API (TypeScript)
-  src/         the app, its routes and input validation
-  scripts/     one-off scripts like setting up the database
+  src/         the app, its routes, input validation and auth (passwords, tokens)
+  scripts/     one-off scripts like setting up the database or making someone an admin
   tests/       API tests (Vitest + Supertest)
   db/          database schema and demo data
 ```
@@ -95,6 +98,16 @@ npm run dev:server
 npm run dev:client
 ```
 
+### Making yourself an IT admin
+
+Everyone who signs up starts as an employee. To give an account IT admin powers:
+
+```bash
+npm run set-role -w server -- you@example.com admin
+```
+
+Then log out and back in on the website. Use `employee` instead of `admin` to undo it.
+
 The front end sends `/api` requests to the server automatically while developing, so run both.
 The tests create and use their own `techsupport_hub_test` database, so they never touch your real data.
 
@@ -103,8 +116,10 @@ The tests create and use their own `techsupport_hub_test` database, so they neve
 | Method | Path | What it does |
 | --- | --- | --- |
 | GET | `/api/health` | Is the API up, and can it reach the database? |
-| GET | `/api/tickets?status=&priority=` | List tickets, newest first (both filters optional) |
+| POST | `/api/auth/signup` | Create an employee account: `name`, `email`, `password` |
+| POST | `/api/auth/login` | Log in with `email` and `password`, returns a token |
+| GET | `/api/tickets?status=&priority=` | List tickets, newest first (employees get only their own) |
 | POST | `/api/tickets` | Create a ticket: `title`, `description`, `category`, `priority` |
 | GET | `/api/tickets/:id` | One ticket with its updates |
-| PATCH | `/api/tickets/:id` | Change a ticket's `status` |
+| PATCH | `/api/tickets/:id` | Change a ticket's `status` (IT admins only) |
 | POST | `/api/tickets/:id/comments` | Post an update: `body` |
