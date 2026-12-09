@@ -4,6 +4,7 @@ import { readUser } from "./auth/middleware.js";
 import { databaseIsUp } from "./db.js";
 import { authRouter } from "./routes/auth.js";
 import { ticketsRouter } from "./routes/tickets.js";
+import { usersRouter } from "./routes/users.js";
 
 /**
  * Builds the Express app without starting it, so tests can send
@@ -24,6 +25,7 @@ export function createApp() {
 
   app.use("/api/auth", authRouter);
   app.use("/api/tickets", ticketsRouter);
+  app.use("/api/users", usersRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });

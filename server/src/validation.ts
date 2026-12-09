@@ -95,6 +95,17 @@ export function validateStatusChange(body: unknown): Validation<{ status: Status
   return { ok: true, value: { status: input.status } };
 }
 
+// { assigneeId: 12 } to assign a ticket, { assigneeId: null } to unassign it
+export function validateAssignment(body: unknown): Validation<{ assigneeId: number | null }> {
+  const input = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const id = input.assigneeId;
+  if (id === null) return { ok: true, value: { assigneeId: null } };
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) {
+    return { ok: false, errors: { assigneeId: "Pick someone from the IT team, or null to unassign" } };
+  }
+  return { ok: true, value: { assigneeId: id } };
+}
+
 export interface NewAccount {
   name: string;
   email: string;

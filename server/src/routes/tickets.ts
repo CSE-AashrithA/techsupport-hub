@@ -4,6 +4,7 @@ import { pool } from "../db.js";
 import {
   parseId,
   parseTicketFilters,
+  validateAssignment,
   validateNewComment,
   validateNewTicket,
   validateStatusChange,
@@ -18,7 +19,7 @@ ticketsRouter.use(requireLogin);
 const TICKET_FIELDS = `
   t.id, t.title, t.description, t.category, t.priority, t.status,
   t.created_at as "createdAt", t.updated_at as "updatedAt", t.resolved_at as "resolvedAt",
-  r.name as "requesterName", a.name as "assigneeName"
+  r.name as "requesterName", t.assignee_id as "assigneeId", a.name as "assigneeName"
 `;
 
 // employees only get their own tickets, admins get everyone's.
@@ -188,6 +189,55 @@ ticketsRouter.patch("/:id", requireAdmin, async (req, res) => {
      join users r on r.id = t.requester_id
      left join users a on a.id = t.assignee_id`,
     [id, result.value.status],
+  );
+
+  if (rows.length === 0) {
+    res.status(404).json({ error: "Ticket not found" });
+    return;
+  }
+  res.json(rows[0]);
+});
+
+// PATCH /api/tickets/:id/assignee  { assigneeId: number | null }  (IT admins only)
+// tickets can only go to someone on the IT team
+ticketsRouter.patch("/:id/assignee", requireAdmin, async (req, res) => {
+  const id = parseId(req.params.id);
+  if (id === null) {
+    res.status(400).json({ error: "Ticket id must be a positive number" });
+    return;
+  }
+
+  const result = validateAssignment(req.body);
+  if (!result.ok) {
+    res.status(400).json({ error: "Some fields need fixing", fields: result.errors });
+    return;
+  }
+
+  const { assigneeId } = result.value;
+  if (assigneeId !== null) {
+    const tech = await pool.query("select 1 from users where id = $1 and role = 'admin'", [
+      assigneeId,
+    ]);
+    if (tech.rows.length === 0) {
+      res.status(400).json({
+        error: "Some fields need fixing",
+        fields: { assigneeId: "Tickets can only be assigned to someone on the IT team" },
+      });
+      return;
+    }
+  }
+
+  const { rows } = await pool.query(
+    `with changed as (
+       update tickets set assignee_id = $2
+       where id = $1
+       returning *
+     )
+     select ${TICKET_FIELDS}
+     from changed t
+     join users r on r.id = t.requester_id
+     left join users a on a.id = t.assignee_id`,
+    [id, assigneeId],
   );
 
   if (rows.length === 0) {
