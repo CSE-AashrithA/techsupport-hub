@@ -86,13 +86,32 @@ export function validateNewComment(body: unknown): Validation<{ body: string }> 
   return { ok: true, value: { body: text } };
 }
 
-// moving a ticket along: open -> in_progress -> resolved -> closed (or back again)
-export function validateStatusChange(body: unknown): Validation<{ status: Status }> {
+// what IT can change on a ticket: its status (open -> in_progress -> resolved -> closed, or back)
+// and/or its priority. at least one of the two has to be there.
+export function validateTicketUpdate(
+  body: unknown,
+): Validation<{ status: Status | null; priority: Priority | null }> {
   const input = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
-  if (!isOneOf(input.status, STATUSES)) {
-    return { ok: false, errors: { status: `Pick one of: ${STATUSES.join(", ")}` } };
+  const errors: Record<string, string> = {};
+
+  if (input.status === undefined && input.priority === undefined) {
+    errors.status = "Send a new status, a new priority, or both";
   }
-  return { ok: true, value: { status: input.status } };
+  if (input.status !== undefined && !isOneOf(input.status, STATUSES)) {
+    errors.status = `Pick one of: ${STATUSES.join(", ")}`;
+  }
+  if (input.priority !== undefined && !isOneOf(input.priority, PRIORITIES)) {
+    errors.priority = `Pick one of: ${PRIORITIES.join(", ")}`;
+  }
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+
+  return {
+    ok: true,
+    value: {
+      status: (input.status as Status | undefined) ?? null,
+      priority: (input.priority as Priority | undefined) ?? null,
+    },
+  };
 }
 
 // { assigneeId: 12 } to assign a ticket, { assigneeId: null } to unassign it

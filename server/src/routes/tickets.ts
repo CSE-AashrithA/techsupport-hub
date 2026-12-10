@@ -7,7 +7,7 @@ import {
   validateAssignment,
   validateNewComment,
   validateNewTicket,
-  validateStatusChange,
+  validateTicketUpdate,
 } from "../validation.js";
 
 export const ticketsRouter = Router();
@@ -157,7 +157,7 @@ ticketsRouter.post("/:id/comments", async (req, res) => {
   res.status(201).json(rows[0]);
 });
 
-// PATCH /api/tickets/:id  { status }  (IT admins only)
+// PATCH /api/tickets/:id  { status?, priority? }  (IT admins only)
 ticketsRouter.patch("/:id", requireAdmin, async (req, res) => {
   const id = parseId(req.params.id);
   if (id === null) {
@@ -165,20 +165,22 @@ ticketsRouter.patch("/:id", requireAdmin, async (req, res) => {
     return;
   }
 
-  const result = validateStatusChange(req.body);
+  const result = validateTicketUpdate(req.body);
   if (!result.ok) {
     res.status(400).json({ error: "Some fields need fixing", fields: result.errors });
     return;
   }
 
+  // anything not sent stays as it is (coalesce keeps the current value).
   // resolved_at is set the first time a ticket is resolved or closed, and cleared if it's
   // reopened (the database insists those two always agree). updated_at moves on its own.
   const { rows } = await pool.query(
     `with changed as (
        update tickets set
-         status = $2,
+         status = coalesce($2::text, status),
+         priority = coalesce($3::text, priority),
          resolved_at = case
-           when $2 in ('resolved', 'closed') then coalesce(resolved_at, now())
+           when coalesce($2::text, status) in ('resolved', 'closed') then coalesce(resolved_at, now())
            else null
          end
        where id = $1
@@ -188,7 +190,7 @@ ticketsRouter.patch("/:id", requireAdmin, async (req, res) => {
      from changed t
      join users r on r.id = t.requester_id
      left join users a on a.id = t.assignee_id`,
-    [id, result.value.status],
+    [id, result.value.status, result.value.priority],
   );
 
   if (rows.length === 0) {

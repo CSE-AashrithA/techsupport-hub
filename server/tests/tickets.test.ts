@@ -314,6 +314,64 @@ describe("PATCH /api/tickets/:id (as IT)", () => {
   });
 });
 
+describe("PATCH /api/tickets/:id priority (as IT)", () => {
+  it("changes a ticket's priority and leaves its status alone", async () => {
+    const id = await samsTicket({ priority: "low" });
+
+    const res = await request(app).patch(`/api/tickets/${id}`).set(admin).send({ priority: "urgent" });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id, priority: "urgent", status: "open", resolvedAt: null });
+  });
+
+  it("can change status and priority together", async () => {
+    const id = await samsTicket();
+
+    const res = await request(app)
+      .patch(`/api/tickets/${id}`)
+      .set(admin)
+      .send({ status: "in_progress", priority: "high" });
+
+    expect(res.body).toMatchObject({ status: "in_progress", priority: "high" });
+  });
+
+  it("keeps a resolved ticket resolved when only the priority changes", async () => {
+    const id = await samsTicket();
+    const resolved = await request(app).patch(`/api/tickets/${id}`).set(admin).send({ status: "resolved" });
+
+    const res = await request(app).patch(`/api/tickets/${id}`).set(admin).send({ priority: "low" });
+
+    expect(res.body).toMatchObject({ status: "resolved", resolvedAt: resolved.body.resolvedAt });
+  });
+
+  it("rejects a priority that doesn't exist", async () => {
+    const id = await samsTicket();
+
+    const res = await request(app).patch(`/api/tickets/${id}`).set(admin).send({ priority: "asap" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.fields.priority).toBeDefined();
+  });
+
+  it("rejects an update with nothing to change", async () => {
+    const id = await samsTicket();
+
+    const res = await request(app).patch(`/api/tickets/${id}`).set(admin).send({});
+
+    expect(res.status).toBe(400);
+  });
+
+  it("doesn't let an employee change the priority", async () => {
+    const id = await samsTicket({ priority: "low" });
+
+    const res = await request(app).patch(`/api/tickets/${id}`).set(sam).send({ priority: "urgent" });
+    const { rows } = await pool.query("select priority from tickets where id = $1", [id]);
+
+    expect(res.status).toBe(403);
+    expect(rows[0].priority).toBe("low");
+  });
+});
+
 describe("who can see what", () => {
   it("turns away anyone who isn't logged in", async () => {
     const list = await request(app).get("/api/tickets");
