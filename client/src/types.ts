@@ -26,6 +26,7 @@ export interface Ticket {
   updatedAt: string;
   resolvedAt: string | null;
   requesterName: string;
+  assigneeId: number | null;
   assigneeName: string | null;
 }
 

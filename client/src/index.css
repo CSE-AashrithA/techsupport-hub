@@ -56,6 +56,23 @@
     }
   }
 
+  /* a slow rose glow that breathes around urgent tickets that aren't fixed yet */
+  --animate-breathe: breathe 2.8s ease-in-out infinite;
+
+  @keyframes breathe {
+    0%,
+    100% {
+      box-shadow:
+        0 0 0 1px color-mix(in oklab, var(--color-urgent) 22%, transparent),
+        0 0 22px -10px color-mix(in oklab, var(--color-urgent) 40%, transparent);
+    }
+    50% {
+      box-shadow:
+        0 0 0 1px color-mix(in oklab, var(--color-urgent) 45%, transparent),
+        0 0 34px -6px color-mix(in oklab, var(--color-urgent) 55%, transparent);
+    }
+  }
+
   /* one soft pulse around the report bar when something fills it */
   --animate-nudge: nudge 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 
@@ -188,5 +205,20 @@ body::after {
 @keyframes shine {
   to {
     background-position: -200% 0;
+  }
+}
+
+/* a loading placeholder with a light sweeping across it (a still block if animations are off) */
+@utility skeleton {
+  background-color: color-mix(in oklab, var(--color-cream) 5%, transparent);
+  @media (prefers-reduced-motion: no-preference) {
+    background-image: linear-gradient(
+      90deg,
+      transparent 25%,
+      color-mix(in oklab, var(--color-cream) 6%, transparent) 50%,
+      transparent 75%
+    );
+    background-size: 200% 100%;
+    animation: shine 1.4s linear infinite;
   }
 }

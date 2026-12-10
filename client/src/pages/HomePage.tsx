@@ -1,64 +1,139 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { api } from "../api";
 import { useAuth } from "../auth";
-import DeskPulse from "../components/DeskPulse";
 import { useReportBar } from "../components/ReportBar";
-import TicketQueue from "../components/TicketQueue";
+import { TicketBoard, TicketBoardSkeleton } from "../components/TicketBoard";
+import type { Ticket } from "../types";
+
+type State =
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: "ready"; tickets: Ticket[] };
+
+type Filter = "all" | "mine" | "unassigned" | "urgent";
+
+const FILTERS: { key: Filter; text: string }[] = [
+  { key: "all", text: "All" },
+  { key: "mine", text: "Mine" },
+  { key: "unassigned", text: "Unassigned" },
+  { key: "urgent", text: "Urgent" },
+];
+
+const isActive = (t: Ticket) => t.status === "open" || t.status === "in_progress";
 
 export default function HomePage() {
   const { user } = useAuth();
   const isIt = user?.role === "admin";
-  const { lastCreated, focus } = useReportBar();
-  const [refreshKey, setRefreshKey] = useState(0);
-  const queueRef = useRef<HTMLDivElement>(null);
+  const { lastCreated } = useReportBar();
+  const [state, setState] = useState<State>({ kind: "loading" });
+  const [filter, setFilter] = useState<Filter>("all");
 
-  // a ticket was just sent from the report bar: reload the queue and scroll to it
+  const load = useCallback(() => {
+    // only show the loading placeholders the first time, not on every refresh
+    setState((current) => (current.kind === "ready" ? current : { kind: "loading" }));
+    api
+      .listTickets()
+      .then((tickets) => setState({ kind: "ready", tickets }))
+      .catch((err: Error) => setState({ kind: "error", message: err.message }));
+  }, []);
+
+  useEffect(load, [load]);
+
+  // a ticket was just sent from the report bar: reload so it shows up
   useEffect(() => {
-    if (!lastCreated) return;
-    setRefreshKey((key) => key + 1);
-    queueRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [lastCreated]);
+    if (lastCreated) {
+      setFilter("all");
+      load();
+    }
+  }, [lastCreated, load]);
+
+  const tickets = state.kind === "ready" ? state.tickets : [];
+  const shown = tickets.filter((t) => {
+    if (filter === "mine") return t.assigneeId === user?.id;
+    if (filter === "unassigned") return t.assigneeId === null;
+    if (filter === "urgent") return t.priority === "urgent";
+    return true;
+  });
+
+  const active = tickets.filter(isActive);
+  const urgent = active.filter((t) => t.priority === "urgent").length;
 
   return (
-    <>
-      <main className="mx-auto max-w-6xl px-6 pt-16 pb-24 sm:pt-24">
-        <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
-          <div>
-            <span className="eyebrow inline-block rounded-full bg-signal-strong motion-safe:animate-rise px-3 py-1.5 text-white">
-              IT Support · Help desk
-            </span>
+    <main className="mx-auto max-w-6xl px-6 pt-10">
+      <div className="flex flex-wrap items-end justify-between gap-6 motion-safe:animate-rise">
+        <div>
+          <h1 className="font-display text-5xl leading-none font-bold tracking-tight sm:text-6xl">
+            {isIt ? "All" : "Your"} tickets<span className="text-signal">.</span>
+          </h1>
+          <p className="mt-3 min-h-6 text-mist">
+            {state.kind === "ready" && (
+              <>
+                {active.length} open
+                {urgent > 0 && (
+                  <>
+                    {" · "}
+                    <span className="text-urgent">{urgent} urgent</span>
+                  </>
+                )}
+                {isIt
+                  ? ` · ${active.filter((t) => t.assigneeId === null).length} waiting for someone to pick them up`
+                  : ` · ${tickets.length - active.length} resolved`}
+              </>
+            )}
+          </p>
+        </div>
 
-            <h1 className="mt-6 motion-safe:animate-rise [animation-delay:90ms] font-display text-6xl leading-[0.9] font-bold tracking-tight uppercase sm:text-8xl">
-              {isIt ? "All" : "Your"}
-              <br />
-              tickets<span className="text-signal">.</span>
-            </h1>
+        {isIt && (
+          <div role="group" aria-label="Filter tickets" className="flex flex-wrap gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.02] p-1.5">
+            {FILTERS.map(({ key, text }) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={filter === key}
+                onClick={() => setFilter(key)}
+                className={`min-h-9 rounded-full px-4 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/50 ${
+                  filter === key ? "bg-signal-strong font-semibold text-white" : "text-mist hover:text-cream"
+                }`}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
-            <p className="mt-6 max-w-xl text-lg text-mist motion-safe:animate-rise [animation-delay:180ms]">
-              Report an IT problem in seconds and follow it until it's fixed. No email chains, no
-              guessing who's on it.
-            </p>
+      <div className="mt-8 motion-safe:animate-rise [animation-delay:120ms]" aria-busy={state.kind === "loading"}>
+        {state.kind === "loading" && <TicketBoardSkeleton />}
 
+        {state.kind === "error" && (
+          <div className="rounded-[20px] border border-white/10 bg-ink-800/60 p-8">
+            <p className="font-display text-2xl font-semibold">Couldn't load the tickets.</p>
+            <p className="mt-2 text-mist">{state.message}</p>
             <button
               type="button"
-              onClick={focus}
-              className="mt-8 inline-flex items-center gap-2 rounded-full bg-signal-strong px-6 py-3 font-semibold text-white shadow-[0_0_30px_-6px] shadow-signal transition hover:bg-signal motion-safe:animate-rise [animation-delay:220ms]"
+              onClick={load}
+              className="eyebrow mt-5 rounded-full border border-white/15 px-4 py-2 text-cream transition hover:border-signal hover:text-signal"
             >
-              Report an issue <span aria-hidden="true">↓</span>
+              Try again
             </button>
           </div>
+        )}
 
-          <div className="motion-safe:animate-rise [animation-delay:240ms]">
-            <DeskPulse />
+        {state.kind === "ready" && tickets.length === 0 && (
+          <div className="rounded-[20px] border border-dashed border-white/10 p-10 text-center">
+            <p className="font-display text-2xl font-semibold">No tickets yet.</p>
+            <p className="mx-auto mt-2 max-w-md text-mist">
+              {isIt
+                ? "When someone reports a problem, it shows up here."
+                : "Describe a problem in the bar below and it shows up here, with its status and who's working on it."}
+            </p>
           </div>
-        </div>
+        )}
 
-        <div
-          ref={queueRef}
-          className="mt-14 scroll-mt-6 motion-safe:animate-rise [animation-delay:300ms]"
-        >
-          <TicketQueue refreshKey={refreshKey} highlightId={lastCreated?.id ?? null} />
-        </div>
-      </main>
-    </>
+        {state.kind === "ready" && tickets.length > 0 && (
+          <TicketBoard tickets={shown} showRequester={isIt} highlightId={lastCreated?.id ?? null} />
+        )}
+      </div>
+    </main>
   );
 }
