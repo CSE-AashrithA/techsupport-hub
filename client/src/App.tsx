@@ -2,6 +2,7 @@ import { Link, Outlet } from "react-router";
 import { useAuth } from "./auth";
 import ApiStatus from "./components/ApiStatus";
 import { ReportBarProvider } from "./components/ReportBar";
+import SearchBox from "./components/SearchBox";
 import Sidebar from "./components/Sidebar";
 
 // the frame around every page.
@@ -49,7 +50,10 @@ export default function App() {
             <span className="eyebrow text-mist">
               TechSupport Hub · {user.role === "admin" ? "IT desk" : "Help desk"}
             </span>
-            <ApiStatus />
+            <div className="flex items-center gap-2.5">
+              <SearchBox />
+              <ApiStatus />
+            </div>
           </div>
           <Outlet />
           {/* room at the bottom so the floating report bar never covers the end of a page */}

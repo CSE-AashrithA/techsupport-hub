@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { useReportBar } from "../components/ReportBar";
@@ -27,6 +28,9 @@ export default function HomePage() {
   const { lastCreated } = useReportBar();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [filter, setFilter] = useState<Filter>("all");
+  // the words typed in the search box at the top (it keeps them in the address as ?q=)
+  const [params] = useSearchParams();
+  const search = (params.get("q") ?? "").trim().toLowerCase().replace(/^#/, "");
   const [toast, setToast] = useState<{ text: string; key: number } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -68,7 +72,15 @@ export default function HomePage() {
   }, [lastCreated, load]);
 
   const tickets = state.kind === "ready" ? state.tickets : [];
+  const matchesSearch = (t: Ticket) =>
+    !search ||
+    t.title.toLowerCase().includes(search) ||
+    String(t.id).includes(search) ||
+    t.requesterName.toLowerCase().includes(search) ||
+    (t.assigneeName ?? "").toLowerCase().includes(search);
+
   const shown = tickets.filter((t) => {
+    if (!matchesSearch(t)) return false;
     if (filter === "mine") return t.assigneeId === user?.id;
     if (filter === "unassigned") return t.assigneeId === null;
     if (filter === "urgent") return t.priority === "urgent";
@@ -86,7 +98,13 @@ export default function HomePage() {
             {isIt ? "All" : "Your"} tickets<span className="text-signal">.</span>
           </h1>
           <p className="mt-3 min-h-6 text-mist">
-            {state.kind === "ready" && (
+            {state.kind === "ready" && search && (
+              <>
+                {shown.length === 0 ? "No tickets match" : `${shown.length} ${shown.length === 1 ? "ticket matches" : "tickets match"}`}{" "}
+                <span className="text-cream">“{params.get("q")?.trim()}”</span>
+              </>
+            )}
+            {state.kind === "ready" && !search && (
               <>
                 {active.length} open
                 {urgent > 0 && (
