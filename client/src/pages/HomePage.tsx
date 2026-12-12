@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { useReportBar } from "../components/ReportBar";
@@ -27,6 +27,26 @@ export default function HomePage() {
   const { lastCreated } = useReportBar();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [filter, setFilter] = useState<Filter>("all");
+  const [toast, setToast] = useState<{ text: string; key: number } | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  // a short message above the report bar, like "#12 is assigned to you"
+  const showToast = useCallback((text: string) => {
+    setToast({ text, key: Date.now() });
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2600);
+  }, []);
+
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  // swap in a ticket that came back changed (new assignee or priority)
+  const replaceTicket = useCallback((updated: Ticket) => {
+    setState((current) =>
+      current.kind === "ready"
+        ? { kind: "ready", tickets: current.tickets.map((t) => (t.id === updated.id ? updated : t)) }
+        : current,
+    );
+  }, []);
 
   const load = useCallback(() => {
     // only show the loading placeholders the first time, not on every refresh
@@ -131,9 +151,24 @@ export default function HomePage() {
         )}
 
         {state.kind === "ready" && tickets.length > 0 && (
-          <TicketBoard tickets={shown} showRequester={isIt} highlightId={lastCreated?.id ?? null} />
+          <TicketBoard
+            tickets={shown}
+            showRequester={isIt}
+            highlightId={lastCreated?.id ?? null}
+            actions={isIt && user ? { myId: user.id, onChanged: replaceTicket, onToast: showToast } : undefined}
+          />
         )}
       </div>
+
+      {toast && (
+        <div
+          key={toast.key}
+          role="status"
+          className="fixed inset-x-0 bottom-60 z-50 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-full bg-cream px-4 py-2.5 text-sm font-medium text-ink-900 shadow-[0_16px_40px_-12px_black] motion-safe:animate-rise md:left-[72px]"
+        >
+          {toast.text}
+        </div>
+      )}
     </main>
   );
 }

@@ -90,6 +90,21 @@ export const api = {
     });
   },
 
+  updatePriority(ticketId: number, priority: Priority) {
+    return request<Ticket>(`/tickets/${ticketId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ priority }),
+    });
+  },
+
+  // someone on the IT team's id, or null to unassign
+  assign(ticketId: number, assigneeId: number | null) {
+    return request<Ticket>(`/tickets/${ticketId}/assignee`, {
+      method: "PATCH",
+      body: JSON.stringify({ assigneeId }),
+    });
+  },
+
   addComment(ticketId: number, body: string) {
     return request<Comment>(`/tickets/${ticketId}/comments`, {
       method: "POST",
