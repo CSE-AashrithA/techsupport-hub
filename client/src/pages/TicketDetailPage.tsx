@@ -11,7 +11,14 @@ import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 import { useReportBar } from "../components/ReportBar";
 import { fullDate, PriorityLabel, StatusPill, timeAgo } from "../components/TicketBadges";
-import { label, type Comment, type Status, type Ticket, type TicketWithComments } from "../types";
+import {
+  label,
+  type Comment,
+  type Status,
+  type Technician,
+  type Ticket,
+  type TicketWithComments,
+} from "../types";
 
 type State =
   | { kind: "loading" }
@@ -206,7 +213,11 @@ function TicketView({
             <Info term="Category">{label(ticket.category)}</Info>
             <Info term="Reported by">{ticket.requesterName}</Info>
             <Info term="Assigned to">
-              {ticket.assigneeName ?? <span className="text-signal-soft">Unassigned</span>}
+              {canChangeStatus ? (
+                <AssignPicker ticket={ticket} onChanged={onTicketChanged} />
+              ) : (
+                (ticket.assigneeName ?? <span className="text-signal-soft">Unassigned</span>)
+              )}
             </Info>
             <Info term="Opened">{fullDate(ticket.createdAt)}</Info>
             <Info term="Last update">{timeAgo(ticket.updatedAt)}</Info>
@@ -519,5 +530,83 @@ function TicketTools({ ticket }: { ticket: Ticket }) {
         </span>
       </button>
     </div>
+  );
+}
+
+// IT only: pick who's working on this ticket. saves as soon as you choose.
+function AssignPicker({ ticket, onChanged }: { ticket: Ticket; onChanged: (ticket: Ticket) => void }) {
+  const [team, setTeam] = useState<Technician[] | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .listTechnicians()
+      .then((people) => !cancelled && setTeam(people))
+      .catch(() => !cancelled && setNote({ text: "Couldn't load the IT team", error: true }));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // the "saved" note fades after a moment
+  useEffect(() => {
+    if (!note || note.error) return;
+    const timer = setTimeout(() => setNote(null), 2000);
+    return () => clearTimeout(timer);
+  }, [note]);
+
+  async function choose(value: string) {
+    setSaving(true);
+    setNote(null);
+    try {
+      onChanged(await api.assign(ticket.id, value === "" ? null : Number(value)));
+      setNote({ text: "Saved", error: false });
+    } catch (err) {
+      setNote({ text: (err as Error).message, error: true });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // the current assignee might not be on the list (e.g. they're not an admin any more)
+  const options = team ?? [];
+  const missing = ticket.assigneeId !== null && !options.some((p) => p.id === ticket.assigneeId);
+
+  return (
+    <span className="flex flex-col items-end gap-1">
+      <label className="relative inline-flex items-center">
+        <span className="sr-only">Assigned to</span>
+        <select
+          value={ticket.assigneeId ?? ""}
+          onChange={(e) => choose(e.target.value)}
+          disabled={saving || team === null}
+          className={`min-h-9 max-w-44 cursor-pointer appearance-none truncate rounded-lg border border-white/10 bg-ink-900/60 py-1 pr-7 pl-3 text-right transition hover:border-signal-soft/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-signal/50 disabled:opacity-60 ${
+            ticket.assigneeId === null ? "text-signal-soft" : "text-cream"
+          }`}
+        >
+          <option value="" className="bg-ink-800 text-cream">
+            Unassigned
+          </option>
+          {missing && (
+            <option value={ticket.assigneeId ?? ""} className="bg-ink-800 text-cream">
+              {ticket.assigneeName}
+            </option>
+          )}
+          {options.map((person) => (
+            <option key={person.id} value={person.id} className="bg-ink-800 text-cream">
+              {person.name}
+            </option>
+          ))}
+        </select>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" className="pointer-events-none absolute right-2.5 text-mist">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </label>
+      <span role="status" className={`text-xs ${note?.error ? "text-urgent" : "text-emerald-300"}`}>
+        {saving ? "Saving…" : note?.text}
+      </span>
+    </span>
   );
 }

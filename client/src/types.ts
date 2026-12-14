@@ -46,6 +46,12 @@ export interface Comment {
   authorRole: "employee" | "admin";
 }
 
+// someone on the IT team a ticket can be assigned to
+export interface Technician {
+  id: number;
+  name: string;
+}
+
 export interface TicketWithComments extends Ticket {
   comments: Comment[];
 }

@@ -4,6 +4,7 @@ import type {
   NewTicket,
   Priority,
   Status,
+  Technician,
   Ticket,
   TicketWithComments,
   User,
@@ -103,6 +104,11 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ assigneeId }),
     });
+  },
+
+  // everyone on the IT team (admins only)
+  listTechnicians() {
+    return request<Technician[]>("/users/technicians");
   },
 
   addComment(ticketId: number, body: string) {
