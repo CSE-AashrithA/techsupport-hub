@@ -89,7 +89,13 @@ export function ReportBarProvider({ children }: { children: ReactNode }) {
     setDraft((current) => ({ ...current, ...next }));
     setPhase({ kind: "idle" });
     setNudges((n) => n + 1);
-    textRef.current?.focus();
+    // wait a frame so the new text is in the box, then put the cursor at the end of it
+    requestAnimationFrame(() => {
+      const box = textRef.current;
+      if (!box) return;
+      box.focus();
+      box.setSelectionRange(box.value.length, box.value.length);
+    });
   }, []);
 
   // the "sent" message goes back to the normal hint after a few seconds

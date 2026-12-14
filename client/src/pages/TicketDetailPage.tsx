@@ -9,6 +9,7 @@ import {
 import { Link, useParams } from "react-router";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
+import { useReportBar } from "../components/ReportBar";
 import { fullDate, PriorityLabel, StatusPill, timeAgo } from "../components/TicketBadges";
 import { label, type Comment, type Status, type Ticket, type TicketWithComments } from "../types";
 
@@ -72,12 +73,15 @@ export default function TicketDetailPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-6 pt-10 pb-24">
-      <Link
-        to="/"
-        className="eyebrow inline-flex items-center gap-2 text-mist transition hover:text-signal"
-      >
-        <span aria-hidden="true">←</span> {isIt ? "All tickets" : "Your tickets"}
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          to="/"
+          className="eyebrow inline-flex min-h-10 items-center gap-2 text-mist transition hover:text-signal"
+        >
+          <span aria-hidden="true">←</span> {isIt ? "All tickets" : "Your tickets"}
+        </Link>
+        {state.kind === "ready" && <TicketTools ticket={state.ticket} />}
+      </div>
 
       {state.kind === "loading" && (
         <div aria-label="Loading ticket" className="mt-10 space-y-4">
@@ -454,6 +458,66 @@ function StatusActions({
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+const toolClass =
+  "inline-flex min-h-10 items-center gap-2 rounded-full border border-white/15 text-sm text-cream transition hover:border-signal-soft hover:bg-signal/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/50";
+
+// top right of a ticket: start a new report based on this one, or copy a link to it
+function TicketTools({ ticket }: { ticket: Ticket }) {
+  const { fill } = useReportBar();
+  const [copied, setCopied] = useState(false);
+
+  // problems come back (the same Wi-Fi, the same printer), so this fills the report bar
+  // with the same category and priority, and mentions this ticket so IT sees the earlier fix
+  function reportSimilar() {
+    fill({
+      category: ticket.category,
+      priority: ticket.priority,
+      text: `${ticket.title}, again. Same problem as #${ticket.id}.\n`,
+    });
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/tickets/${ticket.id}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // some browsers block the clipboard; the address bar still has the link
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      <button type="button" onClick={reportSimilar} className={`${toolClass} px-4`}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.6M20 4v4.6h-4.6M20 12a8 8 0 0 1-13.7 5.7L4 15.4M4 20v-4.6h4.6" />
+        </svg>
+        Report a similar issue
+      </button>
+      <button
+        type="button"
+        onClick={copyLink}
+        aria-label={copied ? "Link copied" : "Copy link to this ticket"}
+        title="Copy link"
+        className={`${toolClass} justify-center px-3 ${copied ? "border-emerald-400/50 text-emerald-300" : ""}`}
+      >
+        {copied ? (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m5 12 5 5L20 7" />
+          </svg>
+        ) : (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+          </svg>
+        )}
+        <span aria-live="polite" className="sr-only">
+          {copied ? "Link copied" : ""}
+        </span>
+      </button>
     </div>
   );
 }
