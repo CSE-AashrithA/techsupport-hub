@@ -52,6 +52,19 @@ export interface Technician {
   name: string;
 }
 
+// the numbers behind the dashboard (matches server/src/routes/stats.ts)
+export interface Stats {
+  open: number;
+  inProgress: number;
+  urgent: number;
+  unassigned: number;
+  // null until something has been resolved in the last 30 days
+  avgFixHours: number | null;
+  resolvedPerDay: { day: string; count: number }[];
+  byCategory: { category: Category; count: number }[];
+  workload: { id: number; name: string; active: number }[];
+}
+
 export interface TicketWithComments extends Ticket {
   comments: Comment[];
 }

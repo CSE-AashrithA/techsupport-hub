@@ -113,9 +113,9 @@ export default function Sidebar() {
       </RailLink>
       {isIt && (
         <>
-          <ComingSoon label="Dashboard">
+          <RailLink to="/dashboard" label="Dashboard" active={pathname.startsWith("/dashboard")}>
             <ChartIcon />
-          </ComingSoon>
+          </RailLink>
           <ComingSoon label="Assets">
             <MonitorIcon />
           </ComingSoon>

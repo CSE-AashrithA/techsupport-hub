@@ -3,6 +3,7 @@ import type {
   Comment,
   NewTicket,
   Priority,
+  Stats,
   Status,
   Technician,
   Ticket,
@@ -104,6 +105,11 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ assigneeId }),
     });
+  },
+
+  // numbers for the dashboard (admins only)
+  getStats() {
+    return request<Stats>("/stats");
   },
 
   // everyone on the IT team (admins only)
