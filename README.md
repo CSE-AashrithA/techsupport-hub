@@ -124,4 +124,5 @@ The tests create and use their own `techsupport_hub_test` database, so they neve
 | PATCH | `/api/tickets/:id` | Change a ticket's `status` and/or `priority` (IT admins only) |
 | PATCH | `/api/tickets/:id/assignee` | Assign a ticket to someone on the IT team, or `null` to unassign (IT admins only) |
 | GET | `/api/users/technicians` | Everyone a ticket can be assigned to (IT admins only) |
+| GET | `/api/stats` | Numbers for the dashboard: open, urgent, unassigned, average fix time, resolved per day, by category, workload (IT admins only) |
 | POST | `/api/tickets/:id/comments` | Post an update: `body` |
