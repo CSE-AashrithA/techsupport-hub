@@ -52,6 +52,19 @@ export interface Technician {
   name: string;
 }
 
+// one account on the team page (matches server/src/routes/users.ts)
+export interface TeamMember {
+  id: number;
+  name: string;
+  email: string;
+  role: "employee" | "admin";
+  createdAt: string;
+  // tickets they've reported
+  reported: number;
+  // unfinished tickets assigned to them
+  active: number;
+}
+
 // the numbers behind the dashboard (matches server/src/routes/stats.ts)
 export interface Stats {
   open: number;

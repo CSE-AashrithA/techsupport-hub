@@ -37,6 +37,13 @@ const MonitorIcon = () => (
   </svg>
 );
 
+const PeopleIcon = () => (
+  <svg {...iconProps}>
+    <circle cx="9" cy="8" r="3.2" />
+    <path d="M3 20c.8-3.4 3-5 6-5s5.2 1.6 6 5M16 4.5a3 3 0 0 1 0 6M18 15c1.6.6 2.6 2.2 3 5" />
+  </svg>
+);
+
 const LogoutIcon = () => (
   <svg {...iconProps}>
     <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4" />
@@ -115,6 +122,9 @@ export default function Sidebar() {
         <>
           <RailLink to="/dashboard" label="Dashboard" active={pathname.startsWith("/dashboard")}>
             <ChartIcon />
+          </RailLink>
+          <RailLink to="/team" label="Team" active={pathname.startsWith("/team")}>
+            <PeopleIcon />
           </RailLink>
           <ComingSoon label="Assets">
             <MonitorIcon />

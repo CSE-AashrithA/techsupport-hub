@@ -5,6 +5,7 @@ import type {
   Priority,
   Stats,
   Status,
+  TeamMember,
   Technician,
   Ticket,
   TicketWithComments,
@@ -110,6 +111,20 @@ export const api = {
   // numbers for the dashboard (admins only)
   getStats() {
     return request<Stats>("/stats");
+  },
+
+  // every account, for the team page (admins only)
+  listUsers() {
+    return request<TeamMember[]>("/users");
+  },
+
+  // make someone an IT admin or an employee (admins only, never yourself).
+  // releasedTickets: how many of their unfinished tickets went back to the queue
+  setRole(userId: number, role: TeamMember["role"]) {
+    return request<TeamMember & { releasedTickets: number }>(`/users/${userId}/role`, {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    });
   },
 
   // everyone on the IT team (admins only)

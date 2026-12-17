@@ -6,6 +6,7 @@ import "@fontsource-variable/inter-tight";
 import "@fontsource-variable/oswald";
 import App from "./App";
 import DashboardPage from "./pages/DashboardPage";
+import TeamPage from "./pages/TeamPage";
 import { AuthProvider } from "./auth";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
@@ -26,6 +27,7 @@ createRoot(document.getElementById("root")!).render(
               <Route index element={<HomePage />} />
               <Route path="tickets/:id" element={<TicketDetailPage />} />
               <Route path="dashboard" element={<DashboardPage />} />
+              <Route path="team" element={<TeamPage />} />
             </Route>
             <Route path="login" element={<LoginPage />} />
             <Route path="signup" element={<SignupPage />} />
