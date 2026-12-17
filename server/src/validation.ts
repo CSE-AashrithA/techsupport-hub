@@ -125,6 +125,15 @@ export function validateAssignment(body: unknown): Validation<{ assigneeId: numb
   return { ok: true, value: { assigneeId: id } };
 }
 
+// { role: "admin" } or { role: "employee" }
+export function validateRoleChange(body: unknown): Validation<{ role: "admin" | "employee" }> {
+  const input = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  if (input.role !== "admin" && input.role !== "employee") {
+    return { ok: false, errors: { role: "Pick admin or employee" } };
+  }
+  return { ok: true, value: { role: input.role } };
+}
+
 export interface NewAccount {
   name: string;
   email: string;

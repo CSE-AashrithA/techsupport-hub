@@ -22,8 +22,8 @@ try {
     process.exitCode = 1;
   } else {
     console.log(`${rows[0].name} is now ${role === "admin" ? "an IT admin" : "an employee"}.`);
-    // the role is saved inside the login token, so it only changes after logging in again
-    console.log("log out and back in on the website to see the change.");
+    // the api checks roles on every request, but the website remembers yours from when you logged in
+    console.log("it works right away. log out and back in on the website to see the new buttons.");
   }
 } catch (err) {
   if ((err as { code?: string }).code === "ECONNREFUSED") {
