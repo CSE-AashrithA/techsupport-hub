@@ -241,3 +241,47 @@ export function parseAssetFilters(query: Record<string, unknown>): Validation<As
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, value: { kind: kind as AssetKind | null, condition: condition as AssetCondition | null, search } };
 }
+
+// PATCH /api/assets/:id: any of name, serialNumber, condition, notes (at least one)
+export function validateAssetUpdate(body: unknown): Validation<Partial<Omit<NewAsset, "kind">>> {
+  const input = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const errors: Record<string, string> = {};
+  const value: Partial<Omit<NewAsset, "kind">> = {};
+
+  if (input.name !== undefined) {
+    const name = cleanText(input.name);
+    if (!name) errors.name = "Give the device a name";
+    else if (name.length > 120) errors.name = "Keep the name under 120 characters";
+    else value.name = name;
+  }
+  if (input.serialNumber !== undefined) {
+    const serialNumber = cleanText(input.serialNumber) || null;
+    if (serialNumber && serialNumber.length > 100) errors.serialNumber = "Keep the serial number under 100 characters";
+    else value.serialNumber = serialNumber;
+  }
+  if (input.condition !== undefined) {
+    if (!isOneOf(input.condition, ASSET_CONDITIONS)) errors.condition = `Pick one of: ${ASSET_CONDITIONS.join(", ")}`;
+    else value.condition = input.condition;
+  }
+  if (input.notes !== undefined) {
+    const notes = cleanText(input.notes);
+    if (notes.length > 2000) errors.notes = "Keep the notes under 2000 characters";
+    else value.notes = notes;
+  }
+
+  if (Object.keys(errors).length === 0 && Object.keys(value).length === 0) {
+    errors.name = "Send at least one of: name, serialNumber, condition, notes";
+  }
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, value };
+}
+
+// POST /api/assets/:id/assign  { userId }
+export function validateHandover(body: unknown): Validation<{ userId: number }> {
+  const input = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const id = input.userId;
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) {
+    return { ok: false, errors: { userId: "Pick who gets the device" } };
+  }
+  return { ok: true, value: { userId: id } };
+}
