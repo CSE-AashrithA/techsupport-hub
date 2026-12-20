@@ -177,3 +177,67 @@ export function validateLogin(body: unknown): Validation<{ email: string; passwo
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, value: { email, password } };
 }
+
+// ----- assets (company equipment) -----
+
+export const ASSET_KINDS = ["laptop", "desktop", "monitor", "phone", "tablet", "accessory", "software"] as const;
+export const ASSET_CONDITIONS = ["new", "good", "fair", "broken", "retired"] as const;
+
+export type AssetKind = (typeof ASSET_KINDS)[number];
+export type AssetCondition = (typeof ASSET_CONDITIONS)[number];
+
+export interface NewAsset {
+  name: string;
+  kind: AssetKind;
+  serialNumber: string | null;
+  condition: AssetCondition;
+  notes: string;
+}
+
+export function validateNewAsset(body: unknown): Validation<NewAsset> {
+  const input = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const errors: Record<string, string> = {};
+
+  const name = cleanText(input.name);
+  if (!name) errors.name = "Give the device a name, like \"MacBook Pro 14\"";
+  else if (name.length > 120) errors.name = "Keep the name under 120 characters";
+
+  if (!isOneOf(input.kind, ASSET_KINDS)) errors.kind = `Pick one of: ${ASSET_KINDS.join(", ")}`;
+
+  // optional: a blank serial number is saved as "none"
+  const serialNumber = cleanText(input.serialNumber) || null;
+  if (serialNumber && serialNumber.length > 100) errors.serialNumber = "Keep the serial number under 100 characters";
+
+  const condition = input.condition ?? "good";
+  if (!isOneOf(condition, ASSET_CONDITIONS)) errors.condition = `Pick one of: ${ASSET_CONDITIONS.join(", ")}`;
+
+  const notes = cleanText(input.notes);
+  if (notes.length > 2000) errors.notes = "Keep the notes under 2000 characters";
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return {
+    ok: true,
+    value: { name, kind: input.kind as AssetKind, serialNumber, condition: condition as AssetCondition, notes },
+  };
+}
+
+export interface AssetFilters {
+  kind: AssetKind | null;
+  condition: AssetCondition | null;
+  search: string | null;
+}
+
+// /api/assets?kind=laptop&condition=broken&q=macbook (all optional)
+export function parseAssetFilters(query: Record<string, unknown>): Validation<AssetFilters> {
+  const errors: Record<string, string> = {};
+  const kind = typeof query.kind === "string" && query.kind ? query.kind : null;
+  const condition = typeof query.condition === "string" && query.condition ? query.condition : null;
+  const search = cleanText(query.q).slice(0, 100) || null;
+
+  if (kind !== null && !isOneOf(kind, ASSET_KINDS)) errors.kind = `Pick one of: ${ASSET_KINDS.join(", ")}`;
+  if (condition !== null && !isOneOf(condition, ASSET_CONDITIONS)) {
+    errors.condition = `Pick one of: ${ASSET_CONDITIONS.join(", ")}`;
+  }
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, value: { kind: kind as AssetKind | null, condition: condition as AssetCondition | null, search } };
+}

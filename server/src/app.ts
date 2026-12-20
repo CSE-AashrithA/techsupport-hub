@@ -2,6 +2,7 @@ import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { readUser } from "./auth/middleware.js";
 import { databaseIsUp } from "./db.js";
+import { assetsRouter } from "./routes/assets.js";
 import { authRouter } from "./routes/auth.js";
 import { statsRouter } from "./routes/stats.js";
 import { ticketsRouter } from "./routes/tickets.js";
@@ -28,6 +29,7 @@ export function createApp() {
   app.use("/api/tickets", ticketsRouter);
   app.use("/api/users", usersRouter);
   app.use("/api/stats", statsRouter);
+  app.use("/api/assets", assetsRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });

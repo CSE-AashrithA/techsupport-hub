@@ -66,3 +66,45 @@ drop trigger if exists tickets_set_updated_at on tickets;
 create trigger tickets_set_updated_at
   before update on tickets
   for each row execute function set_updated_at();
+
+-- company equipment: laptops, monitors, phones, software licenses...
+create table if not exists assets (
+  id            bigint generated always as identity primary key,
+  name          text        not null check (char_length(name) between 1 and 120),
+  kind          text        not null
+                check (kind in ('laptop', 'desktop', 'monitor', 'phone', 'tablet', 'accessory', 'software')),
+  serial_number text        check (char_length(serial_number) between 1 and 100),
+  condition     text        not null default 'good'
+                check (condition in ('new', 'good', 'fair', 'broken', 'retired')),
+  -- who has it right now (null = in storage). the full story is in asset_assignments
+  holder_id     bigint      references users (id) on delete set null,
+  notes         text        not null default '' check (char_length(notes) <= 2000),
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+-- no two devices with the same serial number, however it's capitalized
+create unique index if not exists assets_serial_number_lower_key
+  on assets (lower(serial_number)) where serial_number is not null;
+create index if not exists assets_holder_id_idx on assets (holder_id);
+
+drop trigger if exists assets_set_updated_at on assets;
+create trigger assets_set_updated_at
+  before update on assets
+  for each row execute function set_updated_at();
+
+-- who had each device, and when (returned_at is null while they still have it)
+create table if not exists asset_assignments (
+  id          bigint generated always as identity primary key,
+  asset_id    bigint      not null references assets (id) on delete cascade,
+  user_id     bigint      not null references users (id) on delete cascade,
+  assigned_at timestamptz not null default now(),
+  returned_at timestamptz,
+  check (returned_at is null or returned_at >= assigned_at)
+);
+
+create index if not exists asset_assignments_asset_id_idx on asset_assignments (asset_id, assigned_at desc);
+create index if not exists asset_assignments_user_id_idx  on asset_assignments (user_id);
+-- a device can only be out with one person at a time
+create unique index if not exists asset_assignments_one_open_key
+  on asset_assignments (asset_id) where returned_at is null;

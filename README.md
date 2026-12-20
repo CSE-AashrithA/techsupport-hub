@@ -132,5 +132,8 @@ The tests create and use their own `techsupport_hub_test` database, so they neve
 | GET | `/api/users` | Every account with its role and ticket counts (IT admins only) |
 | PATCH | `/api/users/:id/role` | Make someone an IT admin or an employee. You can't change your own role (IT admins only) |
 | GET | `/api/users/technicians` | Everyone a ticket can be assigned to (IT admins only) |
+| GET | `/api/assets?kind=&condition=&q=` | Company devices, retired last; `q` searches name, serial number and who has it (IT admins only) |
+| POST | `/api/assets` | Add a device: `name`, `kind`, `serialNumber`, `condition`, `notes` (IT admins only) |
+| GET | `/api/assets/:id` | One device with everyone who has had it (IT admins only) |
 | GET | `/api/stats` | Numbers for the dashboard: open, urgent, unassigned, average fix time, resolved per day, by category, workload (IT admins only) |
 | POST | `/api/tickets/:id/comments` | Post an update: `body` |
