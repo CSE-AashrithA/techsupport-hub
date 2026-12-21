@@ -1,6 +1,7 @@
 import { clearSession, loadSession, type Session } from "./session";
 import type {
   Asset,
+  AssetWithHistory,
   Comment,
   NewAsset,
   NewTicket,
@@ -122,6 +123,24 @@ export const api = {
 
   createAsset(asset: NewAsset) {
     return request<Asset>("/assets", { method: "POST", body: JSON.stringify(asset) });
+  },
+
+  // one device with everyone who has had it
+  getAsset(id: number) {
+    return request<AssetWithHistory>(`/assets/${id}`);
+  },
+
+  // any of name, serialNumber, condition, notes
+  updateAsset(id: number, changes: Partial<NewAsset>) {
+    return request<AssetWithHistory>(`/assets/${id}`, { method: "PATCH", body: JSON.stringify(changes) });
+  },
+
+  assignAsset(id: number, userId: number) {
+    return request<AssetWithHistory>(`/assets/${id}/assign`, { method: "POST", body: JSON.stringify({ userId }) });
+  },
+
+  returnAsset(id: number) {
+    return request<AssetWithHistory>(`/assets/${id}/return`, { method: "POST" });
   },
 
   // every account, for the team page (admins only)

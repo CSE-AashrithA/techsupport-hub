@@ -73,6 +73,19 @@ export interface Asset {
   updatedAt: string;
 }
 
+// one line in a device's history: who had it, from when, until when (null = still has it)
+export interface AssetAssignment {
+  id: number;
+  userId: number;
+  userName: string;
+  assignedAt: string;
+  returnedAt: string | null;
+}
+
+export interface AssetWithHistory extends Asset {
+  history: AssetAssignment[];
+}
+
 // what the "add a device" form sends
 export interface NewAsset {
   name: string;

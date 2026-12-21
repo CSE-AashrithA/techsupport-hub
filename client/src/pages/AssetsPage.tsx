@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Navigate } from "react-router";
+import { Link, Navigate } from "react-router";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 import { AssetIcon, ConditionBadge, kindPlural } from "../components/AssetBadges";
@@ -199,7 +199,7 @@ function AssetCard({ asset, highlight }: { asset: Asset; highlight: boolean }) {
   const retired = asset.condition === "retired";
   return (
     <li
-      className={`rounded-[20px] border border-white/[0.08] bg-ink-800/70 p-5 transition duration-300 hover:-translate-y-0.5 hover:border-signal-soft/45 ${
+      className={`relative rounded-[20px] border border-white/[0.08] bg-ink-800/70 p-5 transition duration-300 focus-within:border-signal-soft/50 hover:-translate-y-0.5 hover:border-signal-soft/45 ${
         retired ? "opacity-60" : ""
       } ${highlight ? "motion-safe:animate-flash" : ""}`}
     >
@@ -213,7 +213,12 @@ function AssetCard({ asset, highlight }: { asset: Asset; highlight: boolean }) {
         </span>
         <ConditionBadge condition={asset.condition} />
       </div>
-      <p className="mt-4 text-[17px] leading-snug font-semibold text-cream">{asset.name}</p>
+      <Link
+        to={`/assets/${asset.id}`}
+        className="mt-4 block text-[17px] leading-snug font-semibold text-cream after:absolute after:inset-0 after:rounded-[20px] focus-visible:outline-none"
+      >
+        {asset.name}
+      </Link>
       <p className="mt-1 truncate font-mono text-xs text-mist">{asset.serialNumber ?? "No serial number"}</p>
       <p className="mt-4 flex items-center gap-2 border-t border-white/5 pt-3.5 text-sm">
         {asset.holderName ? (

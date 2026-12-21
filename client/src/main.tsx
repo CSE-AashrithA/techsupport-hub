@@ -5,6 +5,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/inter-tight";
 import "@fontsource-variable/oswald";
 import App from "./App";
+import AssetDetailPage from "./pages/AssetDetailPage";
 import AssetsPage from "./pages/AssetsPage";
 import DashboardPage from "./pages/DashboardPage";
 import TeamPage from "./pages/TeamPage";
@@ -30,6 +31,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="team" element={<TeamPage />} />
               <Route path="assets" element={<AssetsPage />} />
+              <Route path="assets/:id" element={<AssetDetailPage />} />
             </Route>
             <Route path="login" element={<LoginPage />} />
             <Route path="signup" element={<SignupPage />} />
