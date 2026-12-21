@@ -78,17 +78,6 @@ function RailLink({ to, label, active, children }: { to: string; label: string; 
   );
 }
 
-// a page that's on the roadmap but not built yet: shown dimmed, not clickable
-function ComingSoon({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <span className={`${itemClass} cursor-default text-mist/35`}>
-      {children}
-      <span className="sr-only">{label} (coming soon)</span>
-      <Tip>{label} · coming soon</Tip>
-    </span>
-  );
-}
-
 export default function Sidebar() {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
@@ -126,9 +115,9 @@ export default function Sidebar() {
           <RailLink to="/team" label="Team" active={pathname.startsWith("/team")}>
             <PeopleIcon />
           </RailLink>
-          <ComingSoon label="Assets">
+          <RailLink to="/assets" label="Assets" active={pathname.startsWith("/assets")}>
             <MonitorIcon />
-          </ComingSoon>
+          </RailLink>
         </>
       )}
 

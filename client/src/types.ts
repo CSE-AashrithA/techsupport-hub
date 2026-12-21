@@ -52,6 +52,36 @@ export interface Technician {
   name: string;
 }
 
+// company devices (matches server/src/routes/assets.ts)
+export const ASSET_KINDS = ["laptop", "desktop", "monitor", "phone", "tablet", "accessory", "software"] as const;
+export const ASSET_CONDITIONS = ["new", "good", "fair", "broken", "retired"] as const;
+
+export type AssetKind = (typeof ASSET_KINDS)[number];
+export type AssetCondition = (typeof ASSET_CONDITIONS)[number];
+
+export interface Asset {
+  id: number;
+  name: string;
+  kind: AssetKind;
+  serialNumber: string | null;
+  condition: AssetCondition;
+  notes: string;
+  // who has it right now (null = in storage)
+  holderId: number | null;
+  holderName: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// what the "add a device" form sends
+export interface NewAsset {
+  name: string;
+  kind: AssetKind;
+  serialNumber: string;
+  condition: AssetCondition;
+  notes: string;
+}
+
 // one account on the team page (matches server/src/routes/users.ts)
 export interface TeamMember {
   id: number;

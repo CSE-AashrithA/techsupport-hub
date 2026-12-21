@@ -1,6 +1,8 @@
 import { clearSession, loadSession, type Session } from "./session";
 import type {
+  Asset,
   Comment,
+  NewAsset,
   NewTicket,
   Priority,
   Stats,
@@ -111,6 +113,15 @@ export const api = {
   // numbers for the dashboard (admins only)
   getStats() {
     return request<Stats>("/stats");
+  },
+
+  // every company device, retired ones last (admins only)
+  listAssets() {
+    return request<Asset[]>("/assets");
+  },
+
+  createAsset(asset: NewAsset) {
+    return request<Asset>("/assets", { method: "POST", body: JSON.stringify(asset) });
   },
 
   // every account, for the team page (admins only)
