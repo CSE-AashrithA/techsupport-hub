@@ -11,6 +11,8 @@ export interface NewTicket {
   description: string;
   category: Category;
   priority: Priority;
+  // the device it's about, if any
+  assetId: number | null;
 }
 
 // either the cleaned-up value, or a message for each field that needs fixing
@@ -42,10 +44,22 @@ export function validateNewTicket(body: unknown): Validation<NewTicket> {
   const priority = input.priority ?? "medium";
   if (!isOneOf(priority, PRIORITIES)) errors.priority = `Pick one of: ${PRIORITIES.join(", ")}`;
 
+  // optional: which device it's about (missing or null = none)
+  const assetId = input.assetId ?? null;
+  if (assetId !== null && (typeof assetId !== "number" || !Number.isSafeInteger(assetId) || assetId <= 0)) {
+    errors.assetId = "Pick one of your devices, or none";
+  }
+
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return {
     ok: true,
-    value: { title, description, category: category as Category, priority: priority as Priority },
+    value: {
+      title,
+      description,
+      category: category as Category,
+      priority: priority as Priority,
+      assetId: assetId as number | null,
+    },
   };
 }
 

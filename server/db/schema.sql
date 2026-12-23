@@ -108,3 +108,8 @@ create index if not exists asset_assignments_user_id_idx  on asset_assignments (
 -- a device can only be out with one person at a time
 create unique index if not exists asset_assignments_one_open_key
   on asset_assignments (asset_id) where returned_at is null;
+
+-- a ticket can be about one device ("my laptop won't turn on"). added after the assets table
+-- exists. if a device is ever deleted, the ticket stays and just loses the link
+alter table tickets add column if not exists asset_id bigint references assets (id) on delete set null;
+create index if not exists tickets_asset_id_idx on tickets (asset_id);

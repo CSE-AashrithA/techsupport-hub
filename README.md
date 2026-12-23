@@ -125,7 +125,7 @@ The tests create and use their own `techsupport_hub_test` database, so they neve
 | POST | `/api/auth/signup` | Create an employee account: `name`, `email`, `password` |
 | POST | `/api/auth/login` | Log in with `email` and `password`, returns a token |
 | GET | `/api/tickets?status=&priority=` | List tickets, newest first (employees get only their own) |
-| POST | `/api/tickets` | Create a ticket: `title`, `description`, `category`, `priority` |
+| POST | `/api/tickets` | Create a ticket: `title`, `description`, `category`, `priority`, and optionally `assetId` (a device you have) |
 | GET | `/api/tickets/:id` | One ticket with its updates |
 | PATCH | `/api/tickets/:id` | Change a ticket's `status` and/or `priority` (IT admins only) |
 | PATCH | `/api/tickets/:id/assignee` | Assign a ticket to someone on the IT team, or `null` to unassign (IT admins only) |
@@ -134,7 +134,7 @@ The tests create and use their own `techsupport_hub_test` database, so they neve
 | GET | `/api/users/technicians` | Everyone a ticket can be assigned to (IT admins only) |
 | GET | `/api/assets?kind=&condition=&q=` | Company devices, retired last; `q` searches name, serial number and who has it (IT admins only) |
 | POST | `/api/assets` | Add a device: `name`, `kind`, `serialNumber`, `condition`, `notes` (IT admins only) |
-| GET | `/api/assets/:id` | One device with everyone who has had it (IT admins only) |
+| GET | `/api/assets/:id` | One device with everyone who has had it and its tickets (IT admins only) |
 | PATCH | `/api/assets/:id` | Change a device's `name`, `serialNumber`, `condition` or `notes`. Retiring it takes it back (IT admins only) |
 | POST | `/api/assets/:id/assign` | Hand a device to someone: `userId` (IT admins only) |
 | POST | `/api/assets/:id/return` | Take a device back into storage (IT admins only) |

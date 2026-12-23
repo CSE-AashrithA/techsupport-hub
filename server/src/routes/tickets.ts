@@ -19,7 +19,8 @@ ticketsRouter.use(requireLogin);
 const TICKET_FIELDS = `
   t.id, t.title, t.description, t.category, t.priority, t.status,
   t.created_at as "createdAt", t.updated_at as "updatedAt", t.resolved_at as "resolvedAt",
-  r.name as "requesterName", t.assignee_id as "assigneeId", a.name as "assigneeName"
+  r.name as "requesterName", t.assignee_id as "assigneeId", a.name as "assigneeName",
+  t.asset_id as "assetId", s.name as "assetName"
 `;
 
 // employees only get their own tickets, admins get everyone's.
@@ -41,6 +42,7 @@ ticketsRouter.get("/", async (req, res) => {
      from tickets t
      join users r on r.id = t.requester_id
      left join users a on a.id = t.assignee_id
+     left join assets s on s.id = t.asset_id
      where ($1::text is null or t.status = $1)
        and ($2::text is null or t.priority = $2)
        and ($3::bigint is null or t.requester_id = $3)
@@ -65,6 +67,7 @@ ticketsRouter.get("/:id", async (req, res) => {
      from tickets t
      join users r on r.id = t.requester_id
      left join users a on a.id = t.assignee_id
+     left join assets s on s.id = t.asset_id
      where t.id = $1
        and ($2::bigint is null or t.requester_id = $2)`,
     [id, onlyTicketsOf(req)],
@@ -95,19 +98,33 @@ ticketsRouter.post("/", async (req, res) => {
     return;
   }
 
-  const { title, description, category, priority } = result.value;
+  const { title, description, category, priority, assetId } = result.value;
+
+  // you can only report about a device you have right now (IT can pick any device)
+  if (assetId !== null) {
+    const device = await pool.query("select holder_id from assets where id = $1", [assetId]);
+    const yours = device.rows[0] && (req.user!.role === "admin" || device.rows[0].holder_id === req.user!.id);
+    if (!yours) {
+      res.status(400).json({
+        error: "Some fields need fixing",
+        fields: { assetId: "That device isn't one of yours" },
+      });
+      return;
+    }
+  }
 
   const { rows } = await pool.query(
     `with created as (
-       insert into tickets (title, description, category, priority, requester_id)
-       values ($1, $2, $3, $4, $5)
+       insert into tickets (title, description, category, priority, requester_id, asset_id)
+       values ($1, $2, $3, $4, $5, $6)
        returning *
      )
      select ${TICKET_FIELDS}
      from created t
      join users r on r.id = t.requester_id
-     left join users a on a.id = t.assignee_id`,
-    [title, description, category, priority, req.user!.id],
+     left join users a on a.id = t.assignee_id
+     left join assets s on s.id = t.asset_id`,
+    [title, description, category, priority, req.user!.id, assetId],
   );
 
   res.status(201).json(rows[0]);
@@ -189,7 +206,8 @@ ticketsRouter.patch("/:id", requireAdmin, async (req, res) => {
      select ${TICKET_FIELDS}
      from changed t
      join users r on r.id = t.requester_id
-     left join users a on a.id = t.assignee_id`,
+     left join users a on a.id = t.assignee_id
+     left join assets s on s.id = t.asset_id`,
     [id, result.value.status, result.value.priority],
   );
 
@@ -238,7 +256,8 @@ ticketsRouter.patch("/:id/assignee", requireAdmin, async (req, res) => {
      select ${TICKET_FIELDS}
      from changed t
      join users r on r.id = t.requester_id
-     left join users a on a.id = t.assignee_id`,
+     left join users a on a.id = t.assignee_id
+     left join assets s on s.id = t.asset_id`,
     [id, assigneeId],
   );
 

@@ -47,7 +47,16 @@ async function loadAsset(db: Db, id: number) {
      order by aa.assigned_at desc, aa.id desc`,
     [id],
   );
-  return { ...asset.rows[0], history: history.rows };
+  // tickets reported about this device, newest first (helps spot one that keeps breaking)
+  const tickets = await db.query(
+    `select t.id, t.title, t.status, t.priority, t.created_at as "createdAt", r.name as "requesterName"
+     from tickets t
+     join users r on r.id = t.requester_id
+     where t.asset_id = $1
+     order by t.created_at desc, t.id desc`,
+    [id],
+  );
+  return { ...asset.rows[0], history: history.rows, tickets: tickets.rows };
 }
 
 // runs some queries as one all-or-nothing change: if anything fails, none of it is saved
