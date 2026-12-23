@@ -73,6 +73,11 @@ export interface Asset {
   updatedAt: string;
 }
 
+// a device on someone's own list, with when they got it
+export interface MyAsset extends Asset {
+  since: string | null;
+}
+
 // one line in a device's history: who had it, from when, until when (null = still has it)
 export interface AssetAssignment {
   id: number;

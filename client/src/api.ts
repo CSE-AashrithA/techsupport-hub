@@ -3,6 +3,7 @@ import type {
   Asset,
   AssetWithHistory,
   Comment,
+  MyAsset,
   NewAsset,
   NewTicket,
   Priority,
@@ -123,6 +124,11 @@ export const api = {
 
   createAsset(asset: NewAsset) {
     return request<Asset>("/assets", { method: "POST", body: JSON.stringify(asset) });
+  },
+
+  // the devices you have right now (anyone logged in)
+  myAssets() {
+    return request<MyAsset[]>("/assets/mine");
   },
 
   // one device with everyone who has had it

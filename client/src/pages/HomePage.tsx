@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import MyDevices from "../components/MyDevices";
 import { useReportBar } from "../components/ReportBar";
 import { TicketBoard, TicketBoardSkeleton } from "../components/TicketBoard";
 import type { Ticket } from "../types";
@@ -139,6 +140,8 @@ export default function HomePage() {
           </div>
         )}
       </div>
+
+      <MyDevices />
 
       <div className="mt-8 motion-safe:animate-rise [animation-delay:120ms]" aria-busy={state.kind === "loading"}>
         {state.kind === "loading" && <TicketBoardSkeleton />}
