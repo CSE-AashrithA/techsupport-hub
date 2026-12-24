@@ -38,7 +38,7 @@ A full-stack internal help desk. Employees report IT issues, and the IT support 
 - [x] **1. Tickets:** create, list, filter and view tickets; status updates and comments
 - [x] **2. Accounts:** sign up and log in with JWT; users see their own tickets
 - [x] **3. Admin dashboard:** roles, assigning technicians, managing all tickets and users
-- [ ] **4. Asset management:** devices, owners, condition and assignment history
+- [x] **4. Asset management:** devices, owners, condition and assignment history
 
 ## What works so far
 
@@ -51,12 +51,14 @@ A full-stack internal help desk. Employees report IT issues, and the IT support 
 - **Assigning tickets** to someone on the IT team from the ticket page
 - **Dashboard** with live numbers: open, urgent, unassigned, average time to fix, tickets fixed per day, and each technician's workload
 - **Team page** where IT admins see every account and move people on or off the IT team (changes apply right away)
+- **Asset management:** IT tracks laptops, monitors, phones and software licences, hands them out, takes them back and retires them, with a full history of who had each one
+- **Your devices** on the home page, and tickets can say which device they're about, so IT can spot one that keeps breaking
 - **Report an issue** from a form with category and urgency chips and clear error messages
 - **Live ticket queue** on the home page, newest first, with priority and status at a glance
 - **Ticket pages** with the full description, a status track (reported → in progress → resolved) and buttons to move the ticket along
 - **Updates thread** on each ticket that saves and appears instantly
 - **API health pill** in the header showing whether the IT desk (the API and database) is online
-- **91 API tests** run against their own separate test database
+- **128 API tests** run against their own separate test database
 
 ## Project structure
 
@@ -64,7 +66,7 @@ A full-stack internal help desk. Employees report IT issues, and the IT support 
 client/        React front end (Vite, TypeScript, Tailwind)
   src/
     components/  reusable pieces like the ticket queue, badges and report form
-    pages/       one file per page (tickets, ticket details, dashboard, team, login, sign up)
+    pages/       one file per page (tickets, dashboard, team, assets, login, sign up and more)
 server/        Express API (TypeScript)
   src/         the app, its routes, input validation and auth (passwords, tokens)
   scripts/     one-off scripts like setting up the database or making someone an admin

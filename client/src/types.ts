@@ -92,8 +92,19 @@ export interface AssetAssignment {
   returnedAt: string | null;
 }
 
+// a ticket reported about a device, as listed on the device's page
+export interface AssetTicket {
+  id: number;
+  title: string;
+  status: Status;
+  priority: Priority;
+  createdAt: string;
+  requesterName: string;
+}
+
 export interface AssetWithHistory extends Asset {
   history: AssetAssignment[];
+  tickets: AssetTicket[];
 }
 
 // what the "add a device" form sends

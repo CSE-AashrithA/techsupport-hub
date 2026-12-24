@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from "react-router";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 import { AssetIcon, ConditionBadge } from "../components/AssetBadges";
-import { timeAgo } from "../components/TicketBadges";
+import { PriorityLabel, StatusPill, timeAgo } from "../components/TicketBadges";
 import {
   ASSET_CONDITIONS,
   label,
@@ -141,6 +141,7 @@ function AssetView({ asset, onChanged }: { asset: AssetWithHistory; onChanged: (
         <div className="space-y-5 motion-safe:animate-rise [animation-delay:90ms]">
           <HolderPanel asset={asset} onChanged={onChanged} />
           <HistoryPanel asset={asset} />
+          <TicketsPanel asset={asset} />
         </div>
         <div className="motion-safe:animate-rise [animation-delay:180ms]">
           <DetailsPanel asset={asset} onChanged={onChanged} />
@@ -326,6 +327,47 @@ function HistoryPanel({ asset }: { asset: AssetWithHistory }) {
             );
           })}
         </ol>
+      )}
+    </Panel>
+  );
+}
+
+// every ticket reported about this device, newest first
+function TicketsPanel({ asset }: { asset: AssetWithHistory }) {
+  const { tickets } = asset;
+  return (
+    <Panel title={`Tickets about this device · ${tickets.length}`}>
+      {tickets.length === 0 ? (
+        <p className="text-mist">No problems reported with this device.</p>
+      ) : (
+        <>
+          {/* a device that keeps breaking is worth a second look */}
+          {tickets.length >= 3 && asset.condition !== "retired" && (
+            <p className="mb-4 rounded-xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-sm text-cream">
+              This device has had {tickets.length} tickets. It might be time to replace it.
+            </p>
+          )}
+          <ul className="divide-y divide-white/5">
+            {tickets.map((t) => (
+              <li key={t.id}>
+                <Link
+                  to={`/tickets/${t.id}`}
+                  className="group -mx-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl px-3 py-3 transition hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/50"
+                >
+                  <span className="w-12 shrink-0 text-sm text-mist tabular-nums">#{t.id}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium text-cream transition group-hover:text-signal-soft">{t.title}</span>
+                    <span className="block text-xs text-mist">
+                      {t.requesterName} · {timeAgo(t.createdAt)}
+                    </span>
+                  </span>
+                  <PriorityLabel priority={t.priority} />
+                  <StatusPill status={t.status} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </Panel>
   );
