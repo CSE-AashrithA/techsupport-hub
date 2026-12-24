@@ -211,6 +211,17 @@ function TicketView({
           <h2 className="eyebrow text-mist">Ticket info</h2>
           <dl className="mt-4 divide-y divide-white/5 text-sm">
             <Info term="Category">{label(ticket.category)}</Info>
+            {ticket.assetName && (
+              <Info term="Device">
+                {canChangeStatus ? (
+                  <Link to={`/assets/${ticket.assetId}`} className="text-signal-soft underline-offset-4 hover:text-cream hover:underline">
+                    {ticket.assetName}
+                  </Link>
+                ) : (
+                  ticket.assetName
+                )}
+              </Info>
+            )}
             <Info term="Reported by">{ticket.requesterName}</Info>
             <Info term="Assigned to">
               {canChangeStatus ? (
@@ -487,6 +498,7 @@ function TicketTools({ ticket }: { ticket: Ticket }) {
     fill({
       category: ticket.category,
       priority: ticket.priority,
+      assetId: ticket.assetId,
       text: `${ticket.title}, again. Same problem as #${ticket.id}.\n`,
     });
   }

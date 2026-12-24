@@ -28,6 +28,9 @@ export interface Ticket {
   requesterName: string;
   assigneeId: number | null;
   assigneeName: string | null;
+  // the device it's about, if any
+  assetId: number | null;
+  assetName: string | null;
 }
 
 // what the "report an issue" form sends to the api
@@ -36,6 +39,8 @@ export interface NewTicket {
   description: string;
   category: Category;
   priority: Priority;
+  // the device it's about, if any (must be one you have)
+  assetId?: number | null;
 }
 
 export interface Comment {

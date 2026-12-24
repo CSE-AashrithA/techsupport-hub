@@ -12,7 +12,7 @@ import {
 } from "react";
 import { Link } from "react-router";
 import { api, ApiError } from "../api";
-import { CATEGORIES, PRIORITIES, label, type Category, type Priority, type Ticket } from "../types";
+import { CATEGORIES, PRIORITIES, label, type Category, type MyAsset, type Priority, type Ticket } from "../types";
 
 // the floating "describe what's wrong" bar docked at the bottom of every page
 // (inspired by the prompt box on tryjuice.ai). it replaces the old report pop-up.
@@ -21,6 +21,8 @@ export interface Draft {
   category: Category;
   priority: Priority;
   text: string;
+  // which of your devices it's about (null = none)
+  assetId: number | null;
 }
 
 interface ReportBarValue {
@@ -76,7 +78,9 @@ type Phase =
   | { kind: "error"; message: string };
 
 export function ReportBarProvider({ children }: { children: ReactNode }) {
-  const [draft, setDraft] = useState<Draft>({ category: "hardware", priority: "medium", text: "" });
+  const [draft, setDraft] = useState<Draft>({ category: "hardware", priority: "medium", text: "", assetId: null });
+  // your devices, for the "which device?" picker (empty = the picker stays hidden)
+  const [devices, setDevices] = useState<MyAsset[]>([]);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [lastCreated, setLastCreated] = useState<Ticket | null>(null);
   // goes up each time the bar is filled, which replays its little pulse
@@ -85,18 +89,34 @@ export function ReportBarProvider({ children }: { children: ReactNode }) {
 
   const focus = useCallback(() => textRef.current?.focus(), []);
 
-  const fill = useCallback((next: Partial<Draft>) => {
-    setDraft((current) => ({ ...current, ...next }));
-    setPhase({ kind: "idle" });
-    setNudges((n) => n + 1);
-    // wait a frame so the new text is in the box, then put the cursor at the end of it
-    requestAnimationFrame(() => {
-      const box = textRef.current;
-      if (!box) return;
-      box.focus();
-      box.setSelectionRange(box.value.length, box.value.length);
-    });
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .myAssets()
+      .then((list) => !cancelled && setDevices(list.filter((d) => d.condition !== "retired")))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  const fill = useCallback(
+    (next: Partial<Draft>) => {
+      // only keep a device that's still yours (an old ticket's laptop may have been handed back)
+      const assetId = next.assetId != null && devices.some((d) => d.id === next.assetId) ? next.assetId : null;
+      setDraft((current) => ({ ...current, ...next, assetId }));
+      setPhase({ kind: "idle" });
+      setNudges((n) => n + 1);
+      // wait a frame so the new text is in the box, then put the cursor at the end of it
+      requestAnimationFrame(() => {
+        const box = textRef.current;
+        if (!box) return;
+        box.focus();
+        box.setSelectionRange(box.value.length, box.value.length);
+      });
+    },
+    [devices],
+  );
 
   // the "sent" message goes back to the normal hint after a few seconds
   useEffect(() => {
@@ -120,8 +140,9 @@ export function ReportBarProvider({ children }: { children: ReactNode }) {
         ...splitReport(draft.text),
         category: draft.category,
         priority: draft.priority,
+        assetId: draft.assetId,
       });
-      setDraft((current) => ({ ...current, text: "" }));
+      setDraft((current) => ({ ...current, text: "", assetId: null }));
       setPhase({ kind: "sent", ticket });
       setLastCreated(ticket);
     } catch (err) {
@@ -238,6 +259,34 @@ export function ReportBarProvider({ children }: { children: ReactNode }) {
               <path d="m6 9 6 6 6-6" />
             </svg>
           </label>
+
+          {devices.length > 0 && (
+            <label className="relative inline-flex min-w-0 items-center">
+              <span className="sr-only">Which device is it about?</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="pointer-events-none absolute left-1 text-mist">
+                <path d="M3 5h18v11H3zM8 20h8M12 16v4" />
+              </svg>
+              <select
+                value={draft.assetId ?? ""}
+                onChange={(e) => setDraft((current) => ({ ...current, assetId: e.target.value ? Number(e.target.value) : null }))}
+                className={`min-h-8 max-w-52 cursor-pointer appearance-none truncate rounded-lg bg-transparent pr-5 pl-6 hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-signal/50 ${
+                  draft.assetId ? "text-cream" : "text-mist"
+                }`}
+              >
+                <option value="" className="bg-ink-800">
+                  No device
+                </option>
+                {devices.map((device) => (
+                  <option key={device.id} value={device.id} className="bg-ink-800">
+                    {device.name}
+                  </option>
+                ))}
+              </select>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" className="pointer-events-none absolute right-1 text-mist">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </label>
+          )}
 
           <span role="status" className="min-w-0">
             {phase.kind === "idle" && <span className="text-mist">Goes straight to the IT desk</span>}
